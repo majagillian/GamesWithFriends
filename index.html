@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c2410c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>🦃 Friendsgiving</title>
+<style>
+:root{--bg:#fdf6ec;--card:#fff;--ink:#3b2416;--muted:#8a6f5c;--pri:#c2410c;--ok:#15803d;--bad:#b91c1c;--line:#f0e2d0;--soft:#fff1de}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+#app{max-width:640px;margin:0 auto;padding:12px 14px 96px}
+h1{margin:6px 0;font-size:28px}h2{font-size:18px;margin:20px 0 8px}h3{font-size:15px;margin:16px 0 6px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+.muted{color:var(--muted)}.small{font-size:13px}.center{text-align:center}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0 6px}
+.brand{font-weight:800;font-size:20px}
+.badge{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--line);white-space:nowrap}
+.badge.host{background:#fde68a}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 1px 3px rgba(80,40,10,.08)}
+.warn{background:#fef3c7;border-radius:12px;padding:10px 12px;font-size:13px;margin:10px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.game{background:#fff;border:0;border-radius:16px;padding:14px 12px;text-align:left;box-shadow:0 1px 3px rgba(80,40,10,.1);font:inherit;color:inherit;cursor:pointer}
+.game .ic{font-size:28px}.game b{display:block;margin-top:4px}.game small{color:var(--muted);font-size:12px;line-height:1.25;display:block;margin-top:2px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:700;background:var(--pri);color:#fff;margin-top:10px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--pri);border:2px solid var(--line)}
+.btn.danger{color:var(--bad)}
+.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}
+.btn:disabled{opacity:.5}
+.mini{border:0;background:var(--line);border-radius:8px;padding:5px 9px;font:inherit;font-size:13px;cursor:pointer;color:inherit}
+input,textarea{width:100%;font:inherit;padding:12px;border-radius:12px;border:2px solid var(--line);background:#fff;color:inherit}
+input:focus,textarea:focus{outline:none;border-color:var(--pri)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font:inherit;color:inherit;cursor:pointer}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.prompt{font-size:20px;font-weight:700;background:var(--soft);border-radius:16px;padding:18px;margin:12px 0;line-height:1.3}
+.item{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:12px;margin:8px 0;box-shadow:0 1px 2px rgba(80,40,10,.06);cursor:pointer}
+.item .ic{font-size:24px}.item .grow{flex:1;min-width:0}
+.pill{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--line);white-space:nowrap}
+.pill.live{background:#dcfce7;color:var(--ok)}.pill.me{background:var(--pri);color:#fff}
+.answer{background:#fff;border-radius:12px;padding:10px 12px;margin:8px 0;display:flex;gap:10px;align-items:flex-start}
+.answer .grow{flex:1}
+.opt{display:block;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:12px;padding:13px;margin:8px 0;font:inherit;color:inherit;cursor:pointer}
+.opt.correct{background:#dcfce7;border-color:var(--ok)}.opt.wrong{background:#fee2e2;border-color:var(--bad)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--pri)}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.team{background:#fff;border-radius:14px;padding:10px;border:3px solid transparent}
+.team.active{border-color:var(--pri)}
+.team .score{font-size:30px;font-weight:800}
+.term{font-size:30px;font-weight:800;text-align:center;padding:28px 10px;background:#fff;border-radius:16px;margin:10px 0}
+.timer{font-size:30px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;margin:8px 0}
+.rank{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:12px;margin:8px 0}
+.rank .pos{font-size:22px;width:34px;text-align:center}.rank .pts{font-weight:800;font-size:20px}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav.tabs button{flex:1;border:0;background:none;padding:9px 0 11px;font:inherit;font-size:12px;color:var(--muted);cursor:pointer}
+nav.tabs button span{display:block;font-size:22px}
+nav.tabs button.active{color:var(--pri);font-weight:700}
+.sheet{position:fixed;inset:0;background:rgba(40,20,5,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.hidden{display:none}
+.sheet-inner{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
+.close-x{float:right;border:0;background:var(--line);border-radius:99px;width:34px;height:34px;font-size:16px;cursor:pointer;color:inherit}
+#toasts{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:50;width:min(94vw,520px)}
+.toast{background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;margin-bottom:8px;box-shadow:0 6px 20px rgba(0,0,0,.2);animation:drop .25s ease-out;cursor:pointer}
+.toast.important{background:var(--pri)}
+.toast b{display:block}
+@keyframes drop{from{transform:translateY(-20px);opacity:0}}
+.game .dur{color:var(--pri);font-weight:600;margin-top:6px}
+.black{background:#1c1210;color:#fff;border-radius:16px;padding:22px 18px;font-size:20px;font-weight:700;line-height:1.35;margin:10px 0;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.black .blank{opacity:.6}
+.wcard{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:14px;margin:8px 0;font:inherit;font-weight:600;line-height:1.35;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.wcard.picked{border-color:var(--pri);background:var(--soft)}
+u.fill{text-decoration:none;color:var(--pri);border-bottom:2px solid var(--pri)}
+.hero{font-size:56px;text-align:center;margin-top:30px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toasts"></div>
+<div id="sheet" class="sheet hidden"><div class="sheet-inner" id="sheetBody"></div></div>
+
+<script type="module">
+/* ==========================================================
+   ⚙️ KONFIGURATION – hier deine Firebase-Daten eintragen
+   (Anleitung in README.md). Ohne Konfiguration läuft die App
+   im Demo-Modus: dann synchronisieren nur Tabs im selben Browser.
+   ========================================================== */
+const FIREBASE_CONFIG = null;
+/* Beispiel:
+const FIREBASE_CONFIG = {
+  apiKey: "AIza...",
+  authDomain: "mein-friendsgiving.firebaseapp.com",
+  databaseURL: "https://mein-friendsgiving-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "mein-friendsgiving",
+  appId: "1:123:web:abc"
+};
+*/
+const HOST_PIN = "";                 // z.B. "1621" – leer = jeder darf Gastgeber sein
+const ROOM = "friendsgiving-2026";   // ändern = komplett frischer Abend
+
+/* ================= Fragen & Begriffe ================= */
+const QUESTIONS = [
+ "Wofür bist du dieses Jahr am dankbarsten?","Was war dein peinlichster Moment in diesem Jahr?",
+ "Welches Essen könntest du für den Rest deines Lebens essen?","Wenn du eine Superkraft haben könntest – welche?",
+ "Was ist die beste Entscheidung, die du dieses Jahr getroffen hast?","Wen hier am Tisch würdest du auf eine einsame Insel mitnehmen – und warum?",
+ "Was ist dein Guilty-Pleasure-Song?","Was war dein erster Job?","Welches Talent hast du, von dem hier niemand weiß?",
+ "Was ist die verrückteste Sache auf deiner Bucket List?","Wenn dein Leben ein Film wäre – wie hieße er?",
+ "Welcher Moment hat dich dieses Jahr am meisten zum Lachen gebracht?","Was ist deine liebste Kindheitserinnerung an ein Familienessen?",
+ "Welches Gericht auf diesem Tisch würdest du als Letztes hergeben?","Mit welcher berühmten Person würdest du gern zu Abend essen?",
+ "Was ist der schlechteste Rat, den du je bekommen hast?","Welche Gewohnheit möchtest du nächstes Jahr loswerden?",
+ "Was würdest du mit einer Million Euro als Erstes machen?","Was ist deine unpopulärste Meinung über Essen?",
+ "In welches Land würdest du sofort reisen, wenn du morgen frei hättest?","Wer hier am Tisch hat dich dieses Jahr am meisten unterstützt?",
+ "Welches Kompliment hast du nie vergessen?","Was war dein größter Koch-Fail?","Was hast du dieses Jahr Neues gelernt?",
+ "Wenn du ein Tier wärst – welches und warum?","Was ist das Netteste, das ein Fremder je für dich getan hat?",
+ "Welche drei Dinge nimmst du mit auf eine einsame Insel?","Was war dein Lieblingsbuch, -film oder -serie dieses Jahr?",
+ "Wofür würdest du gern berühmt sein?","Welche Tradition möchtest du unbedingt beibehalten?","Was würdest du deinem 15-jährigen Ich sagen?"
+];
+// [Frage, richtige Antwort, falsch, falsch, falsch]
+const QUIZ = {
+ "🦃 Thanksgiving":[
+  ["In welchem Monat feiert Kanada Thanksgiving?","Oktober","November","September","Dezember"],
+  ["Welcher US-Präsident machte Thanksgiving 1863 zum nationalen Feiertag?","Abraham Lincoln","George Washington","Thomas Jefferson","Ulysses S. Grant"],
+  ["Wann ist Thanksgiving in den USA?","Am 4. Donnerstag im November","Am letzten Freitag im November","Am 1. Montag im November","Immer am 25. November"],
+  ["Wie hieß das Schiff der Pilgerväter?","Mayflower","Santa Maria","Endeavour","Victoria"],
+  ["Welche Beere wird traditionell als Sauce zum Truthahn gereicht?","Cranberry","Heidelbeere","Johannisbeere","Himbeere"]],
+ "🌍 Geografie":[
+  ["Was ist die Hauptstadt von Australien?","Canberra","Sydney","Melbourne","Perth"],
+  ["Welcher ist der längste Fluss Europas?","Wolga","Donau","Rhein","Dnepr"],
+  ["In welchem Land liegt Machu Picchu?","Peru","Bolivien","Chile","Mexiko"],
+  ["Welches Land hat die meisten Einwohner?","Indien","China","USA","Indonesien"],
+  ["Welcher ist der höchste Berg Deutschlands?","Zugspitze","Watzmann","Feldberg","Brocken"]],
+ "📜 Geschichte":[
+  ["In welchem Jahr fiel die Berliner Mauer?","1989","1991","1987","1990"],
+  ["Wer betrat als erster Mensch den Mond?","Neil Armstrong","Buzz Aldrin","Juri Gagarin","Michael Collins"],
+  ["Wer war die erste Frau im Amt des deutschen Bundeskanzlers?","Angela Merkel","Ursula von der Leyen","Annegret Kramp-Karrenbauer","Hannelore Kraft"],
+  ["Welcher Pharao ließ die größte Pyramide von Gizeh bauen?","Cheops","Tutanchamun","Ramses II.","Echnaton"],
+  ["In welchem Jahr endete der Zweite Weltkrieg in Europa?","1945","1944","1946","1939"]],
+ "🔬 Wissenschaft":[
+  ["Was ist das chemische Symbol für Gold?","Au","Ag","Go","Gd"],
+  ["Welcher Planet ist der Sonne am nächsten?","Merkur","Venus","Mars","Erde"],
+  ["Wie viele Beine hat eine Spinne?","8","6","10","12"],
+  ["Was misst man in Hertz?","Frequenz","Lautstärke","Spannung","Druck"],
+  ["Was ist das größte Organ des Menschen?","Haut","Leber","Lunge","Darm"]],
+ "🍽️ Essen & Trinken":[
+  ["Aus welchem Land stammt Guacamole?","Mexiko","Spanien","Brasilien","Kuba"],
+  ["Was ist die Hauptzutat von Hummus?","Kichererbsen","Linsen","Bohnen","Erbsen"],
+  ["Welches Gewürz gilt als das teuerste der Welt?","Safran","Vanille","Kardamom","Zimt"],
+  ["Aus welcher Pflanze wird Tequila hergestellt?","Agave","Kaktus","Zuckerrohr","Mais"],
+  ["Welche Nüsse gehören klassisch in Pesto Genovese?","Pinienkerne","Walnüsse","Mandeln","Cashews"]],
+ "🎬 Film & Musik":[
+  ["Wer komponierte die „Mondscheinsonate“?","Beethoven","Mozart","Bach","Chopin"],
+  ["Welche Band veröffentlichte „Bohemian Rhapsody“?","Queen","The Beatles","ABBA","Led Zeppelin"],
+  ["Welcher Film gewann 1998 elf Oscars?","Titanic","Forrest Gump","Der Pate","Gladiator"],
+  ["Wie viele Saiten hat eine normale Gitarre?","6","4","5","7"],
+  ["Aus welchem Land kommt die Band ABBA?","Schweden","Norwegen","Dänemark","Finnland"]],
+ "⚽ Sport":[
+  ["Wie viele Spieler einer Fußballmannschaft stehen auf dem Feld?","11","10","12","9"],
+  ["In welcher Sportart gibt es einen Touchdown?","American Football","Rugby","Baseball","Eishockey"],
+  ["Wo fanden die Olympischen Sommerspiele 2024 statt?","Paris","Los Angeles","Tokio","London"],
+  ["Wie lang ist ein Marathon?","42,195 km","40 km","42,5 km","45 km"],
+  ["Wie viele Ringe hat das olympische Symbol?","5","4","6","7"]]
+};
+const CHARADE = ["Truthahn tranchieren","Kürbiskuchen backen","Zahnarzt","Astronaut","Tango tanzen","Fahrrad fahren","Selfie machen","Zauberer",
+ "Pinguin","Feuerwehr","Bügeln","Yoga","Titanic","Superheld","Bowling","Zombie","Pizzabäcker","Dirigent","Schlittschuhlaufen","Gewitter",
+ "Fallschirmspringen","Kaugummi","Staubsaugen","Gärtner","Elefant","Karaoke","Schnarchen","Sushi essen","Tauchen","Boxen","Popcorn",
+ "Hochzeit","Friseur","Cowboy","Ballerina","Pilot","Detektiv","Angeln","Zelt aufbauen","Schneeballschlacht","Hula-Hoop","Pilgerväter",
+ "Maiskolben essen","Kartoffelbrei","Football spielen","Parade","Nachschlag holen","Mittagsschlaf","Abwasch","Kellner","Bodybuilder"];
+const LIKELY = ["beim Essen einschlafen","den Truthahn anbrennen lassen","auf einer einsamen Insel überleben","berühmt werden",
+ "eine Nachricht an die falsche Person schicken","bei einer Reality-Show mitmachen","sich den letzten Nachschlag schnappen","einen Marathon laufen",
+ "spontan auswandern","beim Monopoly schummeln","das Handy im Kühlschrank liegen lassen","mit dem Navi streiten","als Erstes die Party verlassen",
+ "als Letztes die Party verlassen","spontan eine Katze adoptieren","einen Lottogewinn geheim halten","zu spät zum eigenen Geburtstag kommen",
+ "heute Abend Karaoke-Star werden","einen Film-Spoiler verraten","beim Kochen das Rezept komplett ignorieren","sich verlaufen – mit Google Maps"];
+const NEVER = ["einen Flug verpasst","in der Öffentlichkeit gesungen","ein Geschenk weiterverschenkt","beim Kochen den Rauchmelder ausgelöst",
+ "einen ganzen Kuchen allein gegessen","so getan, als würde ich jemanden nicht kennen","mich ausgesperrt","eine Serie an einem Tag durchgeschaut",
+ "eine Nachricht an die falsche Person geschickt","behauptet, dass es mir schmeckt, obwohl es nicht stimmte","einen Promi getroffen",
+ "mein Handy ins Wasser fallen lassen","nachts den Kühlschrank geplündert","bei einem Brettspiel geschummelt","allein ins Kino gegangen",
+ "den Namen von jemandem vergessen, während ich mit ihm geredet habe","einen Truthahn selbst zubereitet","vor Lachen etwas durch die Nase geprustet",
+ "eine Diät länger als eine Woche durchgehalten","etwas Wichtiges im Taxi oder Zug vergessen",
+ "mich krankgemeldet, obwohl ich einfach nur verkatert war","bei einem Bewerbungsgespräch komplett gelogen","in einer Fremdsprache so getan, als würde ich alles verstehen",
+ "eine Rechnung absichtlich „vergessen“","heimlich die Tupperdose eines Kollegen leer gegessen","im Supermarkt etwas aus der Packung genascht, bevor ich bezahlt habe",
+ "jemanden wegen seines Musikgeschmacks nicht mehr gedatet","einen Streit über Politik beim Familienessen angefangen","eine Pflanze trotz bester Absichten umgebracht",
+ "auf einer Hochzeit eine Rede gehalten, die niemand hören wollte","eine Sprachnachricht über 5 Minuten verschickt","im Gruppenchat über jemanden gelästert, der selbst drin war",
+ "ein Geburtstagsgeschenk in letzter Minute an der Tankstelle gekauft","eine Party verlassen, ohne mich zu verabschieden","in der Bahn eingeschlafen und meine Station verpasst",
+ "beim Karaoke ein Lied komplett verhauen und trotzdem weitergesungen","mich in eine Zeichentrickfigur verknallt","Essen aus dem Müll gerettet und gegessen"];
+// Ü18 – frech, aber nicht zu krass
+const NEVER18 = ["meinem Ex betrunken eine Nachricht geschrieben","jemanden geküsst, dessen Namen ich nicht kannte","nackt gebadet",
+ "einen One-Night-Stand gehabt","mich bei einem Date heimlich auf die Toilette geflüchtet","ein Date vorher komplett durchgegoogelt",
+ "im Auto rumgeknutscht","beim Flirten gelogen, was ich beruflich mache","Strip-Poker gespielt","im Club einen falschen Namen angegeben",
+ "nach einer Party nicht mehr gewusst, wie ich nach Hause gekommen bin","jemanden geghostet","ein Date abgebrochen, weil es so schlecht war",
+ "mit meinen Eltern eine Sexszene im Film geschaut und so getan, als wäre nichts","mehr als eine Person in derselben Woche gedatet",
+ "Tinder im Urlaub benutzt","am Morgen danach heimlich die Wohnung verlassen","im Freien Sex gehabt","ein freizügiges Foto verschickt",
+ "beim Sex an meine Einkaufsliste gedacht","mit meinem Ex wieder etwas angefangen","beim Knutschen jemanden aus Versehen gebissen",
+ "einen Walk of Shame im Abendkleid oder Anzug hingelegt","mich wegen eines Knutschflecks hinter einem Schal versteckt","heimlich das Handy meines Partners gecheckt"];
+/* ---- Cards against Humanity – Friendsgiving-Edition (eigene Karten) ----
+   Schwarze Karten: ___ markiert die Lücke */
+const CAH_BLACK = [
+ "Was mein Therapeut über mich weiß, meine Mutter aber niemals erfahren darf: ___.",
+ "Der Bundestag hat in einer Nachtsitzung beschlossen: ___ wird ab sofort steuerlich absetzbar.",
+ "Durchsage der Bahn: „Wegen ___ verzögert sich die Weiterfahrt auf unbestimmte Zeit.“",
+ "Mein Dating-Profil, ehrlich formuliert: „Ich mag Wein, Reisen und ___.“",
+ "Opa am Festtagstisch nach dem dritten Glas: „Früher hatten wir wenigstens noch ___!“",
+ "Das geheime Rezept meiner Truthahnfüllung: Brot, Salbei und ___.",
+ "Das Bürgeramt hat einen freien Termin – im März 2031. Bis dahin tröste ich mich mit ___.",
+ "Nach der Wahl die große Enttäuschung: Statt bezahlbarer Mieten gibt es jetzt ___.",
+ "Mein Chef nennt es „Teambuilding“. Ich nenne es ___.",
+ "Was ich beim ersten Date auf keinen Fall hätte erwähnen sollen: ___.",
+ "Neuer Social-Media-Trend: ___ – und die Boomer verstehen es nicht.",
+ "Die Polizei bittet um Mithilfe: Wer hat ___ in der Büro-Mikrowelle vergessen?",
+ "Im Koalitionsvertrag steht ganz klein auf Seite 147: ___.",
+ "Das Erste, was Aliens über die Menschheit lernen sollten: ___.",
+ "Ich bin nicht betrunken, ich bin nur ___.",
+ "Heute in der WhatsApp-Familiengruppe: ein verwackeltes Video über ___.",
+ "Das neue Parteiprogramm verspricht: Freibier, Tempo 30 und ___.",
+ "Der wahre Grund, warum die Pilgerväter Europa verlassen haben: ___.",
+ "Mein Arzt sagt, die Blutwerte sind okay – nur ___ ist etwas erhöht.",
+ "Liebe Nachbarn, bitte unterlasst ab sofort ___. Danke, die Hausverwaltung.",
+ "Was ist noch schlimmer als Rosinen im Kartoffelsalat? ___.",
+ "Meine Geheimwaffe für jedes Bewerbungsgespräch: ___.",
+ "Heute in der Talkshow: „___ – Untergang des Abendlandes oder Chance?“",
+ "Auf meinem Grabstein soll stehen: „Sie/Er liebte ___.“",
+ "Das Finanzamt erkennt ___ leider nicht als Werbungskosten an.",
+ "Nach drei Wochen Homeoffice ist mein einziger sozialer Kontakt ___.",
+ "Neue Reality-Show: „Liebe, Drama und ___ – Staffel 47“.",
+ "Was ich dieses Jahr am meisten bereue: ___.",
+ "Der Klimagipfel endet mit einer historischen Einigung: ___.",
+ "Was man nach dem ersten Mal auf keinen Fall flüstern sollte: „___.“",
+ "Mein Horoskop für nächste Woche: Venus trifft auf ___.",
+ "Tradition in meiner Familie: Erst wird gedankt, dann ___.",
+ "Wahlplakat einer Kleinstpartei: „Mehr ___ wagen!“",
+ "Kollege Bernd hat versehentlich ___ in den Teams-Call geteilt.",
+ "Das Peinlichste in meinem Browserverlauf: ___.",
+ "Meine Schwiegermutter hat Weihnachten ruiniert – mit ___.",
+ "Der Untersuchungsausschuss konnte nach zwei Jahren nur eins klären: ___.",
+ "Ich habe kein Problem. Ich kann jederzeit mit ___ aufhören.",
+ "Das Geheimnis einer glücklichen Beziehung: getrennte Bettdecken und ___.",
+ "Was auf Mallorca passiert, bleibt auf Mallorca. Außer ___.",
+ "Große Reform: Die Krankenkasse übernimmt jetzt endlich ___.",
+ "Mein Yogalehrer sagt, ich soll ___ einfach loslassen.",
+ "Neue EU-Verordnung: Ab 2028 muss ___ genormt sein.",
+ "Statt einer Gehaltserhöhung bekam ich ___.",
+ "Der schlechteste Name für eine Kondommarke: ___.",
+ "Was mich nachts um drei wach hält: ___.",
+ "Die Deutschen lieben drei Dinge: Ordnung, Mülltrennung und ___.",
+ "Der Truthahn ist verbrannt. Plan B: ___.",
+ "Mit dem Code FRIENDS20 bekommt ihr 20 % Rabatt auf ___.",
+ "Breaking News: Die Rente ist sicher – dank ___.",
+ "Mein Safeword ist ___.",
+ "Heute in mein Dankbarkeits-Tagebuch geschrieben: ___.",
+ "Der wahre Grund, warum mein Ex Schluss gemacht hat: ___.",
+ "Bei der Weihnachtsfeier hat der Praktikant ___ und ist jetzt Abteilungsleiter.",
+ "Lehrer hassen diesen einfachen Trick: ___!",
+ "Was ich an der Supermarktkasse hinter dem Klopapier verstecke: ___.",
+ "Wenn ich Kanzler wäre, gäbe es als Erstes ___.",
+ "Der Sommelier beschreibt den Wein als „fruchtig, mit einem Hauch von ___“.",
+ "Neu im Bundestag: die Partei für ___.",
+ "Mein Fitness-Tracker hat mich heute für ___ gelobt.",
+ "Die Lobby hat ganze Arbeit geleistet: Ab Januar gilt ___ als Grundnahrungsmittel.",
+ "Was ich in die Tupperdose für den Heimweg packe: Reste vom Truthahn und ___.",
+ "Mein Vermieter erhöht die Miete. Begründung: ___.",
+ "Das Thema meiner Doktorarbeit, das sich als Plagiat herausstellte: ___.",
+ "Der Elternabend eskalierte wegen ___.",
+ "Die Bundesregierung hat ein neues Sondervermögen eingerichtet – für ___."
+];
+const CAH_WHITE = [
+ "ein Faxgerät im Gesundheitsamt","die Schuldenbremse","ein Lobbyist mit Lebkuchenherz","Tempo 130 auf der Autobahn","ein Bausparvertrag als Liebesbeweis",
+ "Mamas Lieblingskind","mein Ex","ein veganer Truthahn aus Tofu","Kartoffelsalat mit Rosinen","ein Wahlplakat mit zu viel Photoshop",
+ "Onkel Jürgens Verschwörungstheorien","eine Sprachnachricht von 14 Minuten","Nacktyoga im Stadtpark","ein E-Scooter im Rhein","ein Zugausfall wegen Laub",
+ "das Deutschlandticket","mein Dispo","der Koalitionsausschuss um 4 Uhr morgens","ein feuchter Händedruck","Socken in Sandalen",
+ "ein Dreier mit dem Finanzamt","Lebkuchen mit Restalkohol","ein Shitstorm im Elternchat","ein Filter, der zehn Jahre wegzaubert","ein Tinder-Match aus der Kirchengemeinde",
+ "heimlich Mettbrötchen","ein Hipster-Bart voller Bratensoße","ein halber Liter Bratensoße","die Pilgerväter im Whirlpool","ein Truthahn mit Burnout",
+ "die Mülltrennung","ein Wutbürger mit Klappstuhl","Wackelpudding mit Wodka","Hausverbot bei IKEA","unbezahlte Überstunden",
+ "ein Motivationsposter mit Delfin","das Doppelkinn in der Frontkamera","eine Midlife-Crisis im Cabrio","ein WG-Zimmer für 900 € warm","mein Vermieter",
+ "ein Skandal im Schrebergartenverein","der SUV des Klimaaktivisten","ein Privatjet nach Sylt","ein Sixpack – aus Bier","mein Beckenboden",
+ "Blähungen beim ersten Date","ein Liebesbrief voller Rechtschreibfehler","die Steuererklärung von 2019","ein Abo, das sich nicht kündigen lässt","Mamas Kommentar unter meinem Profilbild",
+ "ein Kater, der drei Tage anhält","die Schwiegereltern im Nebenzimmer","sehr dünne Wände","eine Packung blauer Pillen im Einkaufswagen","Plüsch-Handschellen",
+ "ein epischer Walk of Shame","ein Politiker, der sich an nichts erinnern kann","eine Maskenaffäre","ein Heizungsgesetz","ein Digitalministerium ohne WLAN",
+ "ein Wahl-O-Mat-Ergebnis, das mir Angst macht","ein Talkshowgast, der nur schreit","ein Rentner, der Falschparker fotografiert","ein Lastenrad im Treppenhaus","ein E-Auto ohne Ladesäule",
+ "ein Antrag auf einen Antrag","ein Stempel vom Amt","föderales Chaos","ein Flugtaxi für den Verkehrsminister","ein Böllerverbot an Silvester",
+ "Bratwurst-Patriotismus","ein Glas Rotwein zum Frühstück","ein Pärchen-Yoga-Kurs","ein Gutschein für den Swingerclub","Sexting mit Autokorrektur",
+ "ein Erotikroman unterm Kopfkissen","ein Spielzeug mit Bluetooth","Gleitgel mit Kürbisgeschmack","ein Schlafzimmer mit Spiegeldecke","ein knarrendes Ikea-Bett",
+ "Fesselspiele mit der Lichterkette","ein Hexenschuss im entscheidenden Moment","ein Truthahn, der fliehen konnte","Cranberry-Sauce aus der Dose","ein Nachschlag zu viel",
+ "der Hosenknopf, der endlich nachgibt","eine Jogginghose zum Festessen","das Trauma vom Katzentisch","Politik beim Dessert","Fresskoma auf dem Sofa",
+ "ein brennender Adventskranz","eine Lebenskrise mit 27","eine Sauna voller Kollegen","ein Mettigel","Toast Hawaii",
+ "ein Mallorca-Hit in Dauerschleife","Schlager auf voller Lautstärke","ein Kater namens Kevin","tiefe Gespräche um 4 Uhr morgens","Kryptowährung meines Schwagers",
+ "ein NFT von einem gelangweilten Affen","Pfandflaschen als Altersvorsorge","ein Spieleabend, der in einer Scheidung endet","Monopoly mit Hausregeln","mein Kontostand",
+ "ein Erbe, das nur aus Schulden besteht","Omas Sparbuch","Kleinkinder im Sternerestaurant","ein Pärchen, das sich „Schnuffi“ nennt","Botox zum Geburtstag",
+ "ein Selbstfindungstrip nach Bali","ein Pfarrer auf Tinder","ein Kirchenaustritt aus Steuergründen","ein Mann, der mir die Welt erklärt","ein Boomer im Gruppenchat",
+ "die Gen Z beim Telefonieren","ein Influencer im Detox-Retreat","die letzte Scheibe Truthahn","Kürbisgewürz auf allem","ein Fondue mit Fremden",
+ "eine Steuer auf schlechte Witze","mein innerer Schweinehund","die Bierbauch-Diät","der Betriebsrat","eine Kaffeemaschine mit Gefühlen",
+ "ein Kollege, der Fisch in der Mikrowelle aufwärmt","die Excel-Tabelle meines Lebens","ein Meeting, das eine Mail hätte sein können","ein Tattoo mit dem Namen meines Ex","Bauchnabelfussel",
+ "ein Kinderriegel als Abendessen","Fußpilz aus dem Hotelpool","eine Vorsorgeuntersuchung mit kalten Händen","selbstgebrannter Schnaps von Onkel Heinz","eine KI, die meine Hochzeitsrede schreibt",
+ "ein Paket aus Fernost, das ganz anders aussieht als auf dem Foto","ein Hamster im Rad der Leistungsgesellschaft","ein Sparpaket für Bildung","eine Diätenerhöhung um Mitternacht","ein Gipfeltreffen ohne Ergebnis",
+ "eine Bürgerinitiative gegen alles","eine Ampel, die nie grün wird","ein Bürgerdialog mit Häppchen","ein Wahlkampf mit Bratwurststand","ein Hinterzimmer mit Zigarrenrauch",
+ "die Frisur des Bürgermeisters","ein Sozialdemokrat im Porsche","ein Konservativer beim Veganfest","ein Liberaler, der Steuern zahlen möchte","ein Grüner auf Langstreckenflug",
+ "ein Linker mit Aktiendepot","eine Partei, die nur aus Rentnern besteht","die Ruhe nach einer Hochrechnung","ein Abgeordneter im Dschungelcamp","eine Gender-Debatte beim Grillen",
+ "Unterhosen mit Truthahnmotiv","ein Dessous-Gutschein von der Oma","ein Liebesbrief an die Steuerberaterin","Sex-Tipps aus der Apothekenzeitschrift","mein Tinder-Bio-Foto von 2014",
+ "Vorspiel mit Netflix","ein peinliches Selfie auf der Firmenfeier","ein Schnurrbart aus Sahne","die Füllung, über die keiner spricht","Opas Zahnersatz im Kartoffelbrei",
+ "ein Pilgerhut als Fetisch","ein Flirt mit dem Paketboten","ein Flaschendrehen unter Kollegen","eine Online-Bewertung meines Liebeslebens","ein Kuss mit Knoblauchatem"
+];
+// [Frage, Antwort, Einheit]
+const ESTIMATE = [
+ ["Wie viele Knochen hat ein erwachsener Mensch?",206,""],["Wie hoch ist der Eiffelturm (mit Antenne)?",330,"m"],
+ ["In welchem Jahr feierten die Pilgerväter das erste Thanksgiving?",1621,""],["Wie viele Tasten hat ein Klavier?",88,""],
+ ["Wie hoch ist die Zugspitze?",2962,"m"],["Wie viele Minuten hat eine Woche?",10080,"min"],["Wie hoch ist der Mount Everest?",8849,"m"],
+ ["In welchem Jahr kam das erste iPhone heraus?",2007,""],["Wie viele Herzen hat ein Oktopus?",3,""],
+ ["Bei wie viel Grad Fahrenheit kocht Wasser (auf Meereshöhe)?",212,"°F"],["Wie viele Zähne hat ein Erwachsener inkl. Weisheitszähnen?",32,""],
+ ["Wie viele Länder sind Mitglied der EU?",27,""],["Wie lang ist der Rhein ungefähr?",1230,"km"],["Wie viele Sekunden hat ein Tag?",86400,"s"],
+ ["In welchem Jahr wurde der Grundstein des Kölner Doms gelegt?",1248,""]
+];
+
+const GAMES = {
+ question:{icon:"❓",name:"Random-Frage",desc:"Eine zufällige Frage an eine, mehrere oder alle Personen."},
+ quiz:{icon:"🧠",name:"Quiz-Duell",desc:"5 Fragen aus verschiedenen Kategorien. Jede richtige Antwort = 1 Punkt."},
+ charade:{icon:"🎭",name:"Scharade",desc:"Zwei zufällige Teams, 10 Begriffe. Jeder erratene Begriff = 1 Punkt fürs ganze Team."},
+ likely:{icon:"👉",name:"Wer würde eher…?",desc:"Alle stimmen ab, wer am ehesten … würde."},
+ estimate:{icon:"📏",name:"Schätzfrage",desc:"Wer am nächsten dran ist, bekommt 3 Punkte."},
+ never:{icon:"🙋",name:"Ich hab noch nie…",desc:"Ehrlich sein! Wer hat's schon getan? Optional mit Ü18-Sätzen."},
+ cah:{icon:"🃏",name:"Cards against Humanity",desc:"5 Runden: Füll die Lücke mit deiner lustigsten Karte, alle stimmen ab. Rundensieg = 1 Punkt."}
+};
+// Geschätzte Dauer in Minuten (n = Personen gesamt, k = mitspielende Personen)
+function estMin(g, n, k) {
+  n = Math.max(n, 1); k = Math.max(k ?? n, 1);
+  const m = {
+    question: 1 + 1.0 * k,          // Antwort tippen + vorlesen
+    quiz: 3,                        // 5 Fragen à ~30 s, alle parallel
+    charade: 2 + 10 * 1.3,          // Teams einteilen + 10 Begriffe inkl. Wechsel
+    likely: 1 + 0.1 * n,            // Frage vorlesen, abstimmen, lachen
+    estimate: 2 + 0.1 * k,
+    never: 1 + 0.15 * k,            // inkl. kurzer Geschichten
+    cah: 1 + 5 * (1.5 + 0.25 * k + 0.5) // 5 × (Karte wählen + alle Antworten vorlesen + abstimmen)
+  }[g];
+  return Math.max(1, Math.round(m));
+}
+const defaultK = (g, n) => g === "question" ? 1 : g === "quiz" ? 1 : n;
+
+/* ================= Helfer ================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "gerade eben" : m < 60 ? `vor ${m} Min.` : `vor ${Math.round(m / 60)} Std.`; };
+const fmt = n => Number(n).toLocaleString("de-DE");
+
+/* ================= Datenbank-Schicht ================= */
+let DB;
+async function initDB() {
+  if (FIREBASE_CONFIG && FIREBASE_CONFIG.databaseURL) {
+    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    const f = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+    const db = f.getDatabase(initializeApp(FIREBASE_CONFIG));
+    const r = p => f.ref(db, ROOM + (p ? "/" + p : ""));
+    DB = {
+      mode: "firebase",
+      on: (p, cb) => f.onValue(r(p), s => cb(s.val())),
+      set: (p, v) => f.set(r(p), v),
+      update: (p, v) => f.update(r(p), v),
+      push: async (p, v) => { const k = f.push(r(p)); await f.set(k, v); return k.key; },
+      remove: p => f.remove(r(p)),
+      tx: async (p, fn) => { const res = await f.runTransaction(r(p), fn); return { committed: res.committed, value: res.snapshot.val() }; }
+    };
+  } else DB = localDB();
+}
+function localDB() {
+  const KEY = "fg-local-" + ROOM, listeners = [];
+  let state = JSON.parse(localStorage.getItem(KEY) || "{}");
+  const parts = p => p ? p.split("/").filter(Boolean) : [];
+  const clone = v => v == null ? null : JSON.parse(JSON.stringify(v));
+  const get = p => parts(p).reduce((o, k) => o == null ? null : (o[k] ?? null), state);
+  function setRaw(p, v) {
+    const ks = parts(p); let o = state;
+    for (let i = 0; i < ks.length - 1; i++) { if (typeof o[ks[i]] !== "object" || o[ks[i]] === null) o[ks[i]] = {}; o = o[ks[i]]; }
+    const last = ks[ks.length - 1];
+    if (v == null) delete o[last]; else o[last] = clone(v);
+  }
+  const emit = () => listeners.forEach(([p, cb]) => cb(clone(get(p))));
+  const commit = () => { localStorage.setItem(KEY, JSON.stringify(state)); emit(); };
+  window.addEventListener("storage", e => { if (e.key === KEY) { state = JSON.parse(e.newValue || "{}"); emit(); } });
+  return {
+    mode: "local",
+    on: (p, cb) => { listeners.push([p, cb]); cb(clone(get(p))); },
+    set: async (p, v) => { setRaw(p, v); commit(); },
+    update: async (p, obj) => { for (const k in obj) setRaw(p + "/" + k, obj[k]); commit(); },
+    push: async (p, v) => { const k = newId(); setRaw(p + "/" + k, v); commit(); return k; },
+    remove: async p => { setRaw(p, null); commit(); },
+    tx: async (p, fn) => { const nv = fn(clone(get(p))); if (nv === undefined) return { committed: false, value: get(p) }; setRaw(p, nv); commit(); return { committed: true, value: clone(nv) }; }
+  };
+}
+
+/* ================= Zustand ================= */
+const ME_KEY = "fg-me-" + ROOM;
+let me = null, players = {}, activities = {};
+let view = "home", sheet = null, loginRole = "guest", wasPresent = false;
+const quizState = {};
+
+/* ================= Benachrichtigungen ================= */
+let actx = null, swReg = null;
+function unlockAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {} }
+function beep(important) {
+  if (!actx) return;
+  try {
+    [0, important ? .18 : null].filter(x => x !== null).forEach(d => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + d;
+      o.frequency.value = 880; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.start(t); o.stop(t + .3);
+    });
+  } catch {}
+}
+function toast(title, body = "", opts = {}) {
+  const el = document.createElement("div");
+  el.className = "toast" + (opts.important ? " important" : "");
+  el.innerHTML = `<b>${esc(title)}</b>${body ? `<span>${esc(body)}</span>` : ""}`;
+  el.onclick = () => { el.remove(); if (opts.actId) openAct(opts.actId); };
+  $("#toasts").appendChild(el);
+  setTimeout(() => el.remove(), opts.important ? 9000 : 5000);
+}
+function notify(title, body, actId, important) {
+  toast(title, body, { actId, important });
+  try { navigator.vibrate?.(important ? [200, 100, 200] : 120); } catch {}
+  beep(important);
+  if (document.hidden && "Notification" in window && Notification.permission === "granted") {
+    const o = { body, tag: actId, icon: "icon.svg" };
+    if (swReg) swReg.showNotification(title, o).catch(() => {});
+    else try { new Notification(title, o); } catch {}
+  }
+}
+async function askNotifications() {
+  if ("Notification" in window && Notification.permission === "default") {
+    try { await Notification.requestPermission(); } catch {}
+  }
+  render();
+}
+
+let seen = null; const seenTurns = {};
+function handleNotifications() {
+  const init = seen === null;
+  if (init) seen = {};
+  for (const [id, a] of Object.entries(activities)) {
+    const G = GAMES[a.type]; if (!G) continue;
+    const prev = seen[id]; seen[id] = a.status;
+    if (a.type === "charade" && a.ch) {
+      const key = id + ":" + a.ch.idx;
+      if (!seenTurns[key]) {
+        seenTurns[key] = 1;
+        if (!init && me && a.status === "open" && a.ch.idx > 0 && chActor(a) === me.id)
+          notify("🎭 Du bist dran!", `Stell den nächsten Begriff für Team ${a.ch.turn} dar.`, id, true);
+      }
+    }
+    if (a.type === "cah" && a.cah) {
+      const c = a.cah, key = `${id}:${c.round}:${c.phase}`;
+      if (!seenTurns[key]) {
+        seenTurns[key] = 1;
+        const inGame = me && c.players?.includes(me.id);
+        if (!init && inGame && a.status === "open") {
+          if (c.phase === "pick" && c.round > 0) notify(`🃏 Runde ${c.round + 1} von ${c.prompts.length}`, "Neue schwarze Karte – und du hast eine neue Karte auf der Hand!", id, true);
+          if (c.phase === "vote") notify("🃏 Abstimmen!", "Alle Karten liegen. Welche Antwort ist die lustigste?", id, true);
+          if (c.phase === "result") { const w = c.history?.[c.history.length - 1]?.winners || []; notify("🃏 Rundensieg", w.length ? `${w.map(nameOf).join(" & ")} gewinnt die Runde!` : "Keine Stimmen.", id); }
+        }
+      }
+    }
+    if (init || !me) continue;
+    if (prev === undefined && a.createdBy !== me.id) {
+      const mine = a.type === "charade" ? !!(a.ch && [...a.ch.teams.A, ...a.ch.teams.B].includes(me.id)) : !!a.targets?.[me.id];
+      let body = `${nameOf(a.createdBy)} hat eine Runde gestartet${mine ? " – du bist dabei!" : "."}`;
+      if (a.type === "charade" && chActor(a) === me.id) body += " Du stellst als Erstes dar!";
+      notify(`${G.icon} ${G.name}`, body, id, mine);
+    } else if (prev === "open" && a.status === "done") {
+      notify(`🏁 ${G.name} beendet`, resultLine(a), id);
+    }
+  }
+}
+
+/* ================= Spiel-Logik ================= */
+const nameOf = id => players[id]?.name || "Jemand";
+const isHost = () => !!me && players[me.id]?.role === "host";
+function chActor(a) { const ch = a.ch; if (!ch) return null; const m = ch.teams[ch.turn] || []; return m.length ? m[(ch.actorIdx?.[ch.turn] || 0) % m.length] : null; }
+function needsMe(a) {
+  if (!me || a.status !== "open") return false;
+  if (a.type === "charade") return chActor(a) === me.id;
+  if (a.type === "cah") { const c = a.cah; if (!c?.players?.includes(me.id)) return false;
+    return (c.phase === "pick" && !c.subs?.[me.id]) || (c.phase === "vote" && !c.votes?.[me.id]); }
+  return !!a.targets?.[me.id] && !a.responses?.[me.id];
+}
+function makeQuiz() {
+  return shuffle(Object.keys(QUIZ)).slice(0, 5).map(cat => {
+    const [q, ...opts] = pick(QUIZ[cat]); const o = shuffle(opts);
+    return { cat, q, o, c: o.indexOf(opts[0]) };
+  });
+}
+function estimateWinners(a) {
+  const d = Object.entries(a.responses || {}).filter(([, x]) => typeof x.value === "number").map(([p, x]) => [p, Math.abs(x.value - a.answer)]);
+  if (!d.length) return [];
+  const m = Math.min(...d.map(x => x[1])); return d.filter(x => x[1] === m).map(x => x[0]);
+}
+function likelyTally(a) { const t = {}; Object.values(a.responses || {}).forEach(x => { t[x.vote] = (t[x.vote] || 0) + 1; }); return t; }
+function likelyWinners(a) { const t = likelyTally(a), m = Math.max(0, ...Object.values(t)); return m ? Object.keys(t).filter(k => t[k] === m) : []; }
+function resultLine(a) {
+  switch (a.type) {
+    case "estimate": { const w = estimateWinners(a); return w.length ? `Am nächsten dran: ${w.map(nameOf).join(", ")} (+3)` : "Niemand hat geschätzt."; }
+    case "likely": { const w = likelyWinners(a); return w.length ? `👑 ${w.map(nameOf).join(" & ")}` : "Keine Stimmen."; }
+    case "charade": return `Team A ${a.ch.scores.A || 0} : ${a.ch.scores.B || 0} Team B`;
+    case "cah": { const sc = a.cah?.scores || {}, m = Math.max(0, ...Object.values(sc)); const w = Object.keys(sc).filter(p => sc[p] === m && m > 0);
+      return w.length ? `🃏 Lustigste Person: ${w.map(nameOf).join(" & ")} (${m} Runden)` : "Tippe, um die Ergebnisse zu sehen."; }
+    default: return "Tippe, um die Ergebnisse zu sehen.";
+  }
+}
+async function addScore(pid, n) {
+  if (!players[pid] || !n) return;
+  await DB.tx(`players/${pid}/score`, v => (v || 0) + n);
+}
+async function respond(id, data) {
+  await DB.set(`activities/${id}/responses/${me.id}`, { ...data, at: Date.now() });
+  const a = activities[id];
+  if (a && a.status === "open" && Object.keys(a.targets || {}).every(p => a.responses?.[p] || !players[p])) finalize(id);
+}
+async function finalize(id) {
+  const r = await DB.tx(`activities/${id}/status`, s => s === "open" ? "done" : undefined);
+  if (!r.committed) return;
+  const a = activities[id]; if (!a) return;
+  if (a.type === "estimate") for (const p of estimateWinners(a)) await addScore(p, 3);
+}
+
+/* ---- Cards against Humanity ---- */
+function cahResolve(c) {
+  const tally = {}; Object.values(c.votes || {}).forEach(p => tally[p] = (tally[p] || 0) + 1);
+  const m = Math.max(0, ...Object.values(tally)), winners = m ? Object.keys(tally).filter(p => tally[p] === m) : [];
+  c.history = c.history || [];
+  c.history.push({ prompt: c.prompts[c.round], subs: c.subs || {}, tally, winners });
+  c.scores = c.scores || {}; winners.forEach(p => c.scores[p] = (c.scores[p] || 0) + 1);
+  c.phase = "result";
+  return winners;
+}
+const cahActive = c => (c.players || []).filter(p => players[p]);
+async function cahTx(fn) {
+  const id = sheet.id; let out = null;
+  const r = await DB.tx(`activities/${id}/cah`, c => { out = null; if (!c) return undefined; return fn(c, v => out = v); });
+  if (r.committed && Array.isArray(out)) for (const p of out) await addScore(p, 1);   // Rundensieger
+  if (r.committed && out === "end") await finishCah(id);
+  return r;
+}
+async function finishCah(id) {
+  const s = await DB.tx(`activities/${id}/status`, v => v === "open" ? "done" : undefined);
+  if (s.committed) await DB.set(`activities/${id}/cah/phase`, "end");
+}
+const CAH = {
+  play: i => cahTx(c => {
+    c.subs = c.subs || {};
+    const h = c.hands?.[me.id];
+    if (c.phase !== "pick" || c.subs[me.id] || !h?.[i]) return;
+    c.subs[me.id] = h[i]; h.splice(i, 1);
+    if (cahActive(c).every(p => c.subs[p])) c.phase = "vote";
+    return c;
+  }),
+  vote: pid => cahTx((c, set) => {
+    c.votes = c.votes || {};
+    if (c.phase !== "vote" || c.votes[me.id] || pid === me.id || !c.subs?.[pid]) return;
+    c.votes[me.id] = pid;
+    // fertig, wenn alle abgestimmt haben (wer nur die eigene Karte wählen könnte, zählt nicht)
+    if (cahActive(c).every(p => c.votes[p] || !Object.keys(c.subs).some(x => x !== p))) set(cahResolve(c));
+    return c;
+  }),
+  forceVote: () => cahTx(c => { if (c.phase !== "pick" || Object.keys(c.subs || {}).length < 2) return; c.phase = "vote"; return c; }),
+  forceResult: () => cahTx((c, set) => { if (c.phase !== "vote" || !Object.keys(c.votes || {}).length) return; set(cahResolve(c)); return c; }),
+  next: () => cahTx((c, set) => {
+    if (c.phase !== "result") return;
+    if (c.round + 1 >= c.prompts.length) { c.phase = "final"; set("end"); return c; }
+    c.deck = c.deck || [];
+    for (const p of Object.keys(c.subs || {})) { if (c.deck.length) { c.hands[p] = c.hands[p] || []; c.hands[p].push(c.deck.pop()); } }
+    c.round++; c.subs = null; c.votes = null; c.phase = "pick";
+    return c;
+  })
+};
+async function chStep(ok) {
+  const id = sheet.id, a = activities[id]; if (!a?.ch) return;
+  const exp = a.ch.idx;
+  const r = await DB.tx(`activities/${id}/ch`, ch => {
+    if (!ch || ch.idx !== exp) return undefined;
+    const team = ch.turn, m = ch.teams[team];
+    ch.actorIdx = ch.actorIdx || { A: 0, B: 0 }; ch.scores = ch.scores || { A: 0, B: 0 };
+    ch.log = ch.log || [];
+    ch.log.push({ term: ch.terms[ch.idx], team, actor: m[(ch.actorIdx[team] || 0) % m.length], ok: !!ok });
+    if (ok) ch.scores[team] = (ch.scores[team] || 0) + 1;
+    ch.actorIdx[team] = (ch.actorIdx[team] || 0) + 1;
+    ch.idx++; ch.turn = team === "A" ? "B" : "A"; ch.turnStart = Date.now();
+    return ch;
+  });
+  if (r.committed && r.value.idx >= r.value.terms.length) finishCharade(id);
+}
+async function finishCharade(id) {
+  const s = await DB.tx(`activities/${id}/status`, v => v === "open" ? "done" : undefined);
+  if (!s.committed) return;
+  const ch = activities[id]?.ch; if (!ch) return;
+  for (const t of ["A", "B"]) { const pts = ch.scores?.[t] || 0; for (const p of ch.teams[t] || []) await addScore(p, pts); }
+}
+
+/* ================= Rendering: Hauptansicht ================= */
+function render() {
+  const app = $("#app");
+  if (!me) { if (!app.querySelector("#lName")) { app.innerHTML = loginHTML(); } return; }
+  app.innerHTML = headerHTML() + (view === "home" ? homeHTML() : view === "scores" ? scoresHTML() : playersHTML()) + navHTML();
+}
+function modeWarn() {
+  return DB.mode === "local" ? `<div class="warn">⚠️ <b>Demo-Modus:</b> Es ist noch keine Firebase-Datenbank eingetragen. Die App synchronisiert nur zwischen Tabs in diesem Browser. Für mehrere Handys siehe README.</div>` : "";
+}
+function loginHTML() {
+  return `<div class="hero">🦃🥧🍂</div><h1 class="center">Friendsgiving</h1>
+  <p class="muted center">Melde dich mit deinem Namen an.</p>
+  <div class="card">
+    <label for="lName">Dein Name</label><input id="lName" maxlength="24" autocomplete="nickname" placeholder="z.B. Lena">
+    <label>Ich bin …</label>
+    <div class="row"><button class="chip on" data-act="role" data-arg="guest">🍽️ Gast</button><button class="chip" data-act="role" data-arg="host">👑 Gastgeber</button></div>
+    <div id="pinWrap" hidden><label for="lPin">Gastgeber-PIN</label><input id="lPin" inputmode="numeric" type="password"></div>
+    <button class="btn" data-act="join">Beitreten</button>
+  </div>${modeWarn()}`;
+}
+function headerHTML() {
+  const host = isHost();
+  return `<header class="top"><div class="brand">🦃 Friendsgiving</div>
+   <div class="row" style="flex:0;gap:6px"><span class="badge ${host ? "host" : ""}">${host ? "👑" : "🍽️"} ${esc(me.name)}</span>${DB.mode === "local" ? '<span class="badge">Demo</span>' : ""}</div></header>
+   ${"Notification" in window && Notification.permission === "default" ? `<div class="warn" data-act="notif" style="cursor:pointer">🔔 Tippe hier, um Benachrichtigungen zu erlauben.</div>` : ""}`;
+}
+function navHTML() {
+  const b = (v, ic, t) => `<button class="${view === v ? "active" : ""}" data-act="nav" data-arg="${v}"><span>${ic}</span>${t}</button>`;
+  return `<nav class="tabs">${b("home", "🎲", "Spiele")}${b("scores", "🏆", "Rangliste")}${b("players", "👥", "Gäste")}</nav>`;
+}
+function actItem(id, a) {
+  const G = GAMES[a.type]; if (!G) return "";
+  const n = a.type === "charade" ? `${a.ch?.idx || 0}/10 Begriffe` : a.type === "cah" ? `Runde ${Math.min((a.cah?.round || 0) + 1, 5)}/5` : `${Object.keys(a.responses || {}).length}/${Object.keys(a.targets || {}).length} Antworten`;
+  const pill = needsMe(a) ? '<span class="pill me">Du bist dran!</span>' : a.status === "open" ? '<span class="pill live">läuft</span>' : '<span class="pill">beendet</span>';
+  return `<div class="item" data-act="open" data-arg="${id}"><div class="ic">${G.icon}</div><div class="grow"><b>${G.name}</b>
+    <div class="muted small">${esc(nameOf(a.createdBy))} · ${ago(a.createdAt)} · ${n}</div></div>${pill}</div>`;
+}
+function homeHTML() {
+  const list = Object.entries(activities).sort((x, y) => y[1].createdAt - x[1].createdAt);
+  const mine = list.filter(([, a]) => needsMe(a));
+  const np = Object.keys(players).length;
+  const total = Object.keys(GAMES).reduce((s, k) => s + estMin(k, np, defaultK(k, np)), 0);
+  return `${modeWarn()}
+   ${mine.length ? `<h2>🔔 Für dich offen</h2>${mine.map(([id, a]) => actItem(id, a)).join("")}` : ""}
+   <h2>Neues Spiel starten</h2>
+   <p class="muted small">⏱️ Dauer geschätzt für ${np} angemeldete Person${np === 1 ? "" : "en"} · alle Spiele einmal: ca. ${total} Min.</p>
+   <div class="grid">${Object.entries(GAMES).map(([k, g]) => `<button class="game" data-act="new" data-arg="${k}"><div class="ic">${g.icon}</div><b>${g.name}</b><small>${g.desc}</small><small class="dur">⏱️ ca. ${estMin(k, np, defaultK(k, np))} Min.</small></button>`).join("")}</div>
+   <h2>Verlauf</h2>${list.length ? list.map(([id, a]) => actItem(id, a)).join("") : '<p class="muted">Noch keine Runden – starte das erste Spiel!</p>'}`;
+}
+function scoresHTML() {
+  const list = Object.entries(players).sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
+  const medal = i => ["🥇", "🥈", "🥉"][i] || `${i + 1}.`;
+  return `<h2>🏆 Rangliste des Abends</h2>
+   ${list.map(([id, p], i) => `<div class="rank"><div class="pos">${medal(i)}</div><div style="flex:1"><b>${esc(p.name)}</b>${id === me.id ? ' <span class="muted small">(du)</span>' : ""}</div><div class="pts">${p.score || 0}</div></div>`).join("")}
+   <p class="muted small">Punkte gibt es im Quiz-Duell, bei Scharade, Schätzfragen, Cards against Humanity und als Bonus vom Gastgeber für die beste Antwort.</p>
+   ${isHost() ? `<h3>Gastgeber-Werkzeuge</h3><button class="btn ghost" data-act="resetScores">Punkte auf 0 setzen</button><button class="btn ghost danger" data-act="resetAll">Alle Runden löschen & Punkte zurücksetzen</button>` : ""}`;
+}
+function playersHTML() {
+  const list = Object.entries(players).sort((a, b) => (a[1].role === "host" ? -1 : 1) - (b[1].role === "host" ? -1 : 1) || a[1].name.localeCompare(b[1].name));
+  return `<h2>👥 ${list.length} Personen am Tisch</h2>
+   ${list.map(([id, p]) => `<div class="rank"><div class="pos">${p.role === "host" ? "👑" : "🍽️"}</div><div style="flex:1"><b>${esc(p.name)}</b><div class="muted small">${p.role === "host" ? "Gastgeber" : "Gast"}</div></div>
+     ${isHost() && id !== me.id ? `<button class="mini" data-act="kick" data-arg="${id}">Entfernen</button>` : ""}</div>`).join("")}
+   <h3>Gäste einladen</h3><p class="muted small">Teile diesen Link oder zeig ihn als QR-Code:</p>
+   <div class="card small" style="word-break:break-all">${esc(location.href.split("#")[0])}</div>
+   <button class="btn ghost" data-act="share">🔗 Link teilen</button>
+   <button class="btn ghost danger" data-act="logout">Abmelden</button>`;
+}
+
+/* ================= Rendering: Sheet ================= */
+function openSheet(s) { sheet = s; $("#sheetBody").innerHTML = ""; renderSheet(); $("#sheet").classList.remove("hidden"); $("#sheetBody").scrollTop = 0; }
+function closeSheet() { sheet = null; $("#sheet").classList.add("hidden"); }
+function openAct(id) { openSheet({ kind: "act", id }); }
+function renderSheet() {
+  if (!sheet) return;
+  const body = $("#sheetBody"), kept = {};
+  body.querySelectorAll("[data-keep]").forEach(el => { kept[el.id] = el.type === "radio" ? el.checked : el.value; });
+  const ae = document.activeElement, focusId = ae && body.contains(ae) ? ae.id : null;
+  let sel; try { sel = [ae.selectionStart, ae.selectionEnd]; } catch {}
+  body.innerHTML = `<button class="close-x" data-act="close">✕</button>` + (sheet.kind === "create" ? createHTML() : actHTML());
+  for (const id in kept) { const el = document.getElementById(id); if (el) { if (el.type === "radio") el.checked = kept[id]; else el.value = kept[id]; } }
+  if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); try { el.setSelectionRange(...sel); } catch {} } }
+}
+
+function targetsHTML() {
+  const ids = Object.keys(players);
+  return `<label>Wer spielt mit?</label>
+   <div class="chips">${ids.map(p => `<button class="chip ${sheet.sel.has(p) ? "on" : ""}" data-act="tgl" data-arg="${p}">${esc(players[p].name)}${p === me.id ? " (ich)" : ""}</button>`).join("")}</div>
+   <div class="row" style="margin-top:8px"><button class="mini" data-act="selAll">Alle</button><button class="mini" data-act="selMe">Nur ich</button><button class="mini" data-act="selRand">🎲 Zufällig 1</button><button class="mini" data-act="selNone">Keine</button></div>`;
+}
+function createHTML() {
+  const g = sheet.game, G = GAMES[g];
+  let h = `<h2>${G.icon} ${G.name}</h2><p class="muted">${G.desc}</p>`;
+  if (g === "question") h += `<label for="cText">Frage (änderbar)</label><textarea id="cText" data-keep rows="3">${esc(sheet.text)}</textarea><button class="mini" data-act="reroll">🎲 Andere Frage</button>`;
+  if (g === "likely") h += `<div class="prompt">Wer würde eher ${esc(sheet.text)}?</div><button class="mini" data-act="reroll">🎲 Andere Frage</button>`;
+  if (g === "never") h += `<label for="cText">Ich hab noch nie … (änderbar)</label><textarea id="cText" data-keep rows="2">${esc(sheet.text)}</textarea>
+     <div class="row" style="margin-top:8px"><button class="mini" data-act="reroll">🎲 Anderer Satz</button><button class="mini" data-act="adult">${sheet.adult ? "🔞 Ü18-Sätze: an" : "🧁 Ü18-Sätze: aus"}</button></div>`;
+  if (g === "estimate") h += `<div class="prompt">${esc(sheet.item[0])}</div><button class="mini" data-act="reroll">🎲 Andere Frage</button>`;
+  if (g === "quiz") h += `<p class="small">Jede ausgewählte Person bekommt dieselben 5 Fragen. Wähle mehrere aus, um gegeneinander anzutreten.</p>`;
+  if (g === "cah") {
+    const n = Object.keys(players).length;
+    h += `<div class="card small">🃏 Alle ${n} Personen spielen mit und bekommen <b>5 weiße Karten</b> auf ihr Handy. Pro Runde erscheint eine schwarze Karte mit einer Lücke.
+      Jede Person legt die lustigste Antwort, danach stimmen alle anonym ab (nicht für die eigene Karte). Wer die meisten Stimmen bekommt, gewinnt die Runde (+1 Punkt).
+      Nach jeder Runde gibt es eine neue Karte. Insgesamt werden <b>5 Runden</b> gespielt.</div>
+      <p class="small muted">⚠️ Die Karten sind frech, schwarzhumorig und teilweise politisch – Humor auf eigene Gefahr. 😈</p>
+      ${n < 3 ? '<div class="warn">Es müssen mindestens 3 Personen angemeldet sein.</div>' : ""}`;
+  }
+  if (g === "charade") {
+    const n = Object.keys(players).length;
+    h += `<div class="card small">👥 ${n} Personen werden zufällig in <b>Team A</b> und <b>Team B</b> eingeteilt. Die Teams wechseln sich ab, jede Person stellt reihum dar. Die darstellende Person sieht den Begriff auf ihrem Handy und tippt auf „Erraten“ oder „Nicht geschafft“. 60 Sekunden pro Begriff.</div>
+     ${n < 2 ? '<div class="warn">Es müssen mindestens 2 Personen angemeldet sein.</div>' : ""}`;
+  } else if (g !== "cah") h += targetsHTML();
+  const np = Object.keys(players).length, k = g === "charade" || g === "cah" ? np : sheet.sel.size;
+  h += `<p class="small" style="margin-top:14px">⏱️ Geschätzte Dauer: <b>ca. ${estMin(g, np, k)} Min.</b> bei ${k} Mitspielenden</p>`;
+  h += `<button class="btn" data-act="start">Los geht's! 🚀</button>`;
+  return h;
+}
+
+const R = {}; // Renderer pro Spieltyp
+R.question = (a, s) => {
+  let h = `<div class="prompt">${esc(a.text)}</div>`;
+  if (s.canPlay) h += `<textarea id="ans-${s.id}" data-keep rows="3" placeholder="Deine Antwort …"></textarea><button class="btn" data-act="answer">Antwort senden</button>`;
+  const e = Object.entries(s.r);
+  if (e.length && !s.canPlay) h += `<h3>Antworten</h3>` + e.map(([p, x]) => `<div class="answer"><div class="grow"><b>${esc(nameOf(p))}</b><div>${esc(x.text)}</div></div>
+     ${x.bonus ? '<span class="pill">🏆 +1</span>' : isHost() ? `<button class="mini" data-act="bonus" data-arg="${p}">🏆 +1</button>` : ""}</div>`).join("");
+  else if (e.length) h += `<p class="muted small">${e.length} Antwort(en) eingegangen – du siehst sie, sobald du geantwortet hast.</p>`;
+  return h;
+};
+R.quiz = (a, s) => {
+  const qs = a.questions;
+  if (s.canPlay) {
+    const st = quizState[s.id] ||= { i: 0, answers: [], fb: null };
+    const q = qs[st.i];
+    if (!q) return `<p class="center muted">Ergebnis wird gesendet …</p>`;
+    let h = `<p class="muted small">Frage ${st.i + 1} von ${qs.length} · ${esc(q.cat)}</p><div class="prompt">${esc(q.q)}</div>`;
+    h += q.o.map((o, i) => {
+      let cls = ""; if (st.fb !== null) { if (i === q.c) cls = "correct"; else if (i === st.fb) cls = "wrong"; }
+      return `<button class="opt ${cls}" data-act="qa" data-arg="${i}" ${st.fb !== null ? "disabled" : ""}>${esc(o)}</button>`;
+    }).join("");
+    if (st.fb !== null) h += `<p class="center"><b>${st.fb === q.c ? "✅ Richtig!" : "❌ Leider falsch."}</b></p><button class="btn" data-act="qn">${st.i < qs.length - 1 ? "Nächste Frage" : "Ergebnis abschicken"}</button>`;
+    return h;
+  }
+  const e = Object.entries(s.r).sort((x, y) => y[1].score - x[1].score);
+  let h = e.length ? `<h3>Ergebnisse</h3>` + e.map(([p, x]) => `<div class="rank"><div style="flex:1"><b>${esc(nameOf(p))}</b></div><div class="pts">${x.score}/5</div></div>`).join("") : "";
+  if (s.r[me.id] || !s.open) h += `<h3>Auflösung</h3>` + qs.map((q, i) => `<div class="card small"><b>${esc(q.q)}</b><br>✅ ${esc(q.o[q.c])}${s.r[me.id] ? ` · deine Antwort: ${esc(q.o[s.r[me.id].answers[i]])}` : ""}</div>`).join("");
+  return h;
+};
+R.likely = (a, s) => {
+  let h = `<div class="prompt">Wer würde eher ${esc(a.text)}?</div>`;
+  if (s.canPlay) return h + `<div class="chips">${Object.keys(players).map(p => `<button class="chip" data-act="vote" data-arg="${p}">${esc(players[p].name)}</button>`).join("")}</div>`;
+  const t = likelyTally(a), total = Object.values(t).reduce((x, y) => x + y, 0) || 1;
+  if (!s.open) { const w = likelyWinners(a); if (w.length) h += `<p class="center" style="font-size:22px">👑 <b>${w.map(x => esc(nameOf(x))).join(" & ")}</b></p>`; }
+  h += Object.entries(t).sort((x, y) => y[1] - x[1]).map(([p, n]) => `<div class="card"><b>${esc(nameOf(p))}</b> <span class="muted">${n} Stimme(n)</span><div class="bar"><i style="width:${n / total * 100}%"></i></div></div>`).join("");
+  return h;
+};
+R.estimate = (a, s) => {
+  let h = `<div class="prompt">${esc(a.text)}</div>`;
+  if (s.canPlay) return h + `<input id="est-${s.id}" data-keep type="number" inputmode="decimal" placeholder="Deine Schätzung${a.unit ? " in " + esc(a.unit) : ""}"><button class="btn" data-act="estimate">Schätzung abgeben</button>`;
+  if (s.open) return h + `<p class="muted">Die Auflösung kommt, sobald alle geschätzt haben.</p>`;
+  const w = estimateWinners(a);
+  h += `<p class="center" style="font-size:20px">Richtige Antwort: <b>${fmt(a.answer)} ${esc(a.unit)}</b></p>`;
+  h += Object.entries(s.r).sort((x, y) => Math.abs(x[1].value - a.answer) - Math.abs(y[1].value - a.answer)).map(([p, x]) =>
+    `<div class="rank"><div style="flex:1"><b>${esc(nameOf(p))}</b> ${w.includes(p) ? "🎯 +3" : ""}<div class="muted small">daneben um ${fmt(Math.abs(x.value - a.answer))}</div></div><div class="pts">${fmt(x.value)}</div></div>`).join("");
+  return h;
+};
+R.never = (a, s) => {
+  let h = `<div class="prompt">Ich hab noch nie ${esc(a.text)}.</div>`;
+  if (s.canPlay) return h + `<div class="row"><button class="btn" data-act="never" data-arg="1">🙋 Hab ich schon!</button><button class="btn ghost" data-act="never" data-arg="0">😇 Noch nie</button></div>`;
+  const yes = Object.entries(s.r).filter(([, x]) => x.yes).map(([p]) => esc(nameOf(p)));
+  const no = Object.entries(s.r).filter(([, x]) => !x.yes).map(([p]) => esc(nameOf(p)));
+  return h + `<div class="teams"><div class="team"><b>🙋 Schon gemacht</b><p>${yes.join("<br>") || "–"}</p></div><div class="team"><b>😇 Noch nie</b><p>${no.join("<br>") || "–"}</p></div></div>`;
+};
+const fillCard = (prompt, ans) => prompt.includes("___")
+  ? esc(prompt).replace("___", `<u class="fill">${esc(ans)}</u>`)
+  : `${esc(prompt)}<br><u class="fill">${esc(ans)}</u>`;
+const blackCard = t => `<div class="black">${esc(t).replace("___", "<span class='blank'>______</span>")}</div>`;
+R.cah = (a, s) => {
+  const c = a.cah, P = cahActive(c), inGame = c.players.includes(me.id), subs = c.subs || {}, votes = c.votes || {};
+  const ctl = a.createdBy === me.id || isHost();
+  const waitFor = list => list.length ? `<p class="muted small">⏳ Warten auf: ${list.map(p => esc(nameOf(p))).join(", ")}</p>` : "";
+  const final = !s.open || c.phase === "final" || c.phase === "end";
+  if (final) {
+    const sc = c.scores || {};
+    let h = `<h3>🏆 Endstand</h3>` + P.slice().sort((x, y) => (sc[y] || 0) - (sc[x] || 0)).map(p =>
+      `<div class="rank"><div style="flex:1"><b>${esc(nameOf(p))}</b></div><div class="pts">${sc[p] || 0}</div></div>`).join("");
+    h += `<h3>Die Gewinnerkarten</h3>` + (c.history || []).map(r => r.winners.map(w =>
+      `<div class="card small">${fillCard(r.prompt, r.subs[w])}<div class="muted">– ${esc(nameOf(w))}</div></div>`).join("")).join("");
+    return h;
+  }
+  let h = `<p class="muted small">Runde ${c.round + 1} von ${c.prompts.length}</p>`;
+  if (c.phase === "pick") {
+    h += blackCard(c.prompts[c.round]);
+    if (inGame && !subs[me.id]) {
+      h += `<h3>Deine Karten – wähle die lustigste:</h3>` + (c.hands?.[me.id] || []).map((t, i) =>
+        `<button class="wcard" data-act="cahPlay" data-arg="${i}">${esc(t)}</button>`).join("");
+    } else if (subs[me.id]) h += `<p>Du hast gelegt: <b>${esc(subs[me.id])}</b></p>`;
+    h += `<p class="small">${Object.keys(subs).length} von ${P.length} Karten liegen.</p>` + waitFor(P.filter(p => !subs[p]));
+    if (ctl && Object.keys(subs).length >= 2 && Object.keys(subs).length < P.length) h += `<button class="btn ghost" data-act="cahForceVote">Nicht warten – zur Abstimmung</button>`;
+  }
+  if (c.phase === "vote") {
+    const cards = Object.entries(subs).sort((x, y) => x[1].localeCompare(y[1]));
+    const canVote = inGame && !votes[me.id];
+    h += `<h3>${canVote ? "Welche Antwort ist die lustigste?" : "Abstimmung läuft …"}</h3>`;
+    h += cards.map(([p, t]) => {
+      const own = p === me.id;
+      return canVote && !own ? `<button class="wcard" data-act="cahVote" data-arg="${p}">${fillCard(c.prompts[c.round], t)}</button>`
+        : `<div class="wcard ${votes[me.id] === p ? "picked" : ""}" style="opacity:${own ? .6 : 1}">${fillCard(c.prompts[c.round], t)}${own ? '<div class="muted small">deine Karte</div>' : ""}</div>`;
+    }).join("");
+    h += waitFor(P.filter(p => !votes[p] && Object.keys(subs).some(x => x !== p)));
+    if (ctl && Object.keys(votes).length) h += `<button class="btn ghost" data-act="cahForceResult">Abstimmung beenden</button>`;
+  }
+  if (c.phase === "result") {
+    const r = c.history[c.history.length - 1];
+    h += `<p class="center" style="font-size:20px">🏆 <b>${r.winners.length ? r.winners.map(p => esc(nameOf(p))).join(" & ") : "Niemand"}</b> gewinnt die Runde!</p>`;
+    h += Object.entries(r.subs).sort((x, y) => (r.tally[y[0]] || 0) - (r.tally[x[0]] || 0)).map(([p, t]) =>
+      `<div class="wcard ${r.winners.includes(p) ? "picked" : ""}">${fillCard(r.prompt, t)}<div class="muted small">– ${esc(nameOf(p))} · ${r.tally[p] || 0} Stimme(n)</div></div>`).join("");
+    h += ctl ? `<button class="btn" data-act="cahNext">${c.round + 1 >= c.prompts.length ? "🏁 Zum Endstand" : "▶️ Nächste Runde"}</button>`
+      : `<p class="muted center">Gleich geht's weiter – ${esc(nameOf(a.createdBy))} startet die nächste Runde.</p>`;
+  }
+  return h;
+};
+R.charade = (a, s) => {
+  const ch = a.ch, actor = chActor(a), done = !s.open || ch.idx >= ch.terms.length;
+  const teamBox = t => `<div class="team ${!done && ch.turn === t ? "active" : ""}"><b>Team ${t}</b><div class="score">${ch.scores?.[t] || 0}</div><div class="small">${(ch.teams[t] || []).map(p => esc(nameOf(p)) + (p === actor && !done ? " 🎭" : "")).join("<br>")}</div></div>`;
+  let h = `<div class="teams">${teamBox("A")}${teamBox("B")}</div>`;
+  if (done) {
+    const sa = ch.scores?.A || 0, sb = ch.scores?.B || 0;
+    h += `<p class="center" style="font-size:22px"><b>${sa === sb ? "🤝 Unentschieden!" : `🏆 Team ${sa > sb ? "A" : "B"} gewinnt!`}</b></p><p class="muted small center">Jedes Teammitglied bekommt so viele Punkte, wie sein Team Begriffe erraten hat.</p>`;
+  } else {
+    h += `<p class="center muted">Begriff ${ch.idx + 1} von ${ch.terms.length}</p><div class="timer" data-deadline="${ch.turnStart + 60000}"></div>`;
+    if (actor === me.id || isHost()) {
+      const reveal = sheet.reveal === ch.idx;
+      h += actor === me.id ? `<p class="center"><b>Du stellst dar!</b> Team ${ch.turn} rät.</p>` : `<p class="center">${esc(nameOf(actor))} stellt dar (Gastgeber-Steuerung).</p>`;
+      h += reveal ? `<div class="term">${esc(ch.terms[ch.idx])}</div>` : `<button class="btn ghost" data-act="reveal">👀 Begriff anzeigen (nicht zeigen!)</button>`;
+      h += `<div class="row"><button class="btn ok" data-act="chOk">✓ Erraten</button><button class="btn bad" data-act="chNo">✗ Nicht geschafft</button></div>`;
+    } else {
+      h += `<div class="term" style="font-size:22px">🎭 ${esc(nameOf(actor))} stellt dar<br><span class="muted" style="font-size:16px">Team ${ch.turn} rät!</span></div>`;
+    }
+  }
+  const log = ch.log || [];
+  if (log.length) h += `<h3>Bisherige Begriffe</h3>` + log.slice().reverse().map(l => `<div class="small">${l.ok ? "✅" : "❌"} <b>${esc(l.term)}</b> – ${esc(nameOf(l.actor))} (Team ${l.team})</div>`).join("");
+  return h;
+};
+
+function actHTML() {
+  const id = sheet.id, a = activities[id];
+  if (!a) return `<p>Diese Runde gibt es nicht mehr.</p>`;
+  const G = GAMES[a.type], t = a.targets || {}, r = a.responses || {}, open = a.status === "open";
+  const s = { id, t, r, open, canPlay: open && !!t[me.id] && !r[me.id] && a.type !== "charade" && a.type !== "cah" };
+  let h = `<h2>${G.icon} ${G.name}</h2><p class="muted small">gestartet von ${esc(nameOf(a.createdBy))} · ${ago(a.createdAt)} · ${open ? '<span class="pill live">läuft</span>' : '<span class="pill">beendet</span>'}</p>`;
+  h += R[a.type](a, s);
+  if (a.type !== "charade" && a.type !== "cah" && open) {
+    const pend = Object.keys(t).filter(p => !r[p] && players[p]).map(nameOf);
+    if (pend.length) h += `<p class="muted small">⏳ Warten auf: ${pend.map(esc).join(", ")}</p>`;
+  }
+  if (open && (a.createdBy === me.id || isHost())) h += `<button class="btn ghost" data-act="finish">Runde jetzt beenden</button>`;
+  if (isHost()) h += `<button class="btn ghost danger" data-act="del">Runde löschen</button>`;
+  return h;
+}
+
+/* ================= Aktionen ================= */
+function newGame(g) {
+  const ids = Object.keys(players), others = ids.filter(p => p !== me.id);
+  const s = { kind: "create", game: g, sel: new Set(ids) };
+  if (g === "question") { s.text = pick(QUESTIONS); s.sel = new Set([others.length ? pick(others) : me.id]); }
+  if (g === "quiz") s.sel = new Set([me.id]);
+  if (g === "likely") s.text = pick(LIKELY);
+  if (g === "never") { s.adult = true; s.text = pick(neverPool(true)); }
+  if (g === "estimate") s.item = pick(ESTIMATE);
+  openSheet(s);
+}
+const neverPool = adult => adult ? NEVER.concat(NEVER18) : NEVER;
+function reroll() {
+  const g = sheet.game;
+  if (g === "question") { sheet.text = pick(QUESTIONS.filter(q => q !== sheet.text)); const el = $("#cText"); if (el) el.value = sheet.text; }
+  if (g === "likely") sheet.text = pick(LIKELY.filter(q => q !== sheet.text));
+  if (g === "never") { sheet.text = pick(neverPool(sheet.adult).filter(q => q !== sheet.text)); const el = $("#cText"); if (el) el.value = sheet.text; }
+  if (g === "estimate") sheet.item = pick(ESTIMATE.filter(q => q !== sheet.item));
+  renderSheet();
+}
+async function startGame() {
+  const g = sheet.game, targets = {};
+  [...(sheet.sel || [])].filter(p => players[p]).forEach(p => targets[p] = true);
+  const base = { type: g, createdBy: me.id, createdAt: Date.now(), status: "open", targets };
+  let extra = {};
+  if (g === "question") { const t = $("#cText").value.trim(); if (!t) return toast("Bitte eine Frage eingeben"); extra = { text: t }; }
+  if (g === "quiz") extra = { questions: makeQuiz() };
+  if (g === "likely") extra = { text: sheet.text };
+  if (g === "never") { const t = $("#cText").value.trim().replace(/^ich hab noch nie\s*/i, "").replace(/[.!]+$/, ""); if (!t) return toast("Bitte einen Satz eingeben"); extra = { text: t }; }
+  if (g === "estimate") extra = { text: sheet.item[0], answer: sheet.item[1], unit: sheet.item[2] };
+  if (g === "cah") {
+    const ids = shuffle(Object.keys(players));
+    if (ids.length < 3) return toast("Mindestens 3 Personen nötig");
+    const deck = shuffle(CAH_WHITE), hands = {};
+    ids.forEach(p => { targets[p] = true; hands[p] = deck.splice(0, 5); });
+    extra = { cah: { players: ids, prompts: shuffle(CAH_BLACK).slice(0, 5), round: 0, phase: "pick", hands, deck } };
+  }
+  if (g === "charade") {
+    const ids = shuffle(Object.keys(players));
+    if (ids.length < 2) return toast("Mindestens 2 Personen nötig");
+    const half = Math.ceil(ids.length / 2);
+    ids.forEach(p => targets[p] = true);
+    extra = { ch: { teams: { A: ids.slice(0, half), B: ids.slice(half) }, terms: shuffle(CHARADE).slice(0, 10), idx: 0, turn: "A", actorIdx: { A: 0, B: 0 }, scores: { A: 0, B: 0 }, turnStart: Date.now() } };
+  }
+  if (!Object.keys(targets).length) return toast("Bitte mindestens eine Person auswählen");
+  const id = await DB.push("activities", { ...base, ...extra });
+  openAct(id);
+}
+
+const ACTIONS = {
+  role: (arg, el) => { loginRole = arg; el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); $("#pinWrap").hidden = !(arg === "host" && HOST_PIN); },
+  join: async () => {
+    const name = $("#lName").value.trim();
+    if (!name) return toast("Bitte gib deinen Namen ein");
+    if (loginRole === "host" && HOST_PIN && $("#lPin").value !== HOST_PIN) return toast("Falsche Gastgeber-PIN");
+    unlockAudio();
+    const ex = Object.entries(players).find(([, p]) => p.name.toLowerCase() === name.toLowerCase());
+    const id = ex ? ex[0] : newId();
+    me = { id, name, role: loginRole };
+    localStorage.setItem(ME_KEY, JSON.stringify(me));
+    await DB.update(`players/${id}`, { name, role: loginRole, score: ex ? ex[1].score || 0 : 0, joinedAt: ex ? ex[1].joinedAt || Date.now() : Date.now() });
+    toast(`Willkommen, ${name}! 🦃`);
+    askNotifications();
+  },
+  notif: askNotifications,
+  nav: v => { view = v; render(); scrollTo(0, 0); },
+  new: newGame,
+  open: openAct,
+  close: closeSheet,
+  tgl: p => { sheet.sel.has(p) ? sheet.sel.delete(p) : sheet.sel.add(p); renderSheet(); },
+  selAll: () => { sheet.sel = new Set(Object.keys(players)); renderSheet(); },
+  selMe: () => { sheet.sel = new Set([me.id]); renderSheet(); },
+  selNone: () => { sheet.sel = new Set(); renderSheet(); },
+  selRand: () => { const o = Object.keys(players).filter(p => p !== me.id); sheet.sel = new Set([o.length ? pick(o) : me.id]); renderSheet(); },
+  reroll,
+  start: startGame,
+  answer: () => { const t = $("#ans-" + sheet.id).value.trim(); if (!t) return toast("Bitte eine Antwort eingeben"); respond(sheet.id, { text: t }); },
+  bonus: async p => { await DB.set(`activities/${sheet.id}/responses/${p}/bonus`, true); await addScore(p, 1); toast(`🏆 +1 Punkt für ${nameOf(p)}`); },
+  qa: i => { const st = quizState[sheet.id]; if (!st || st.fb !== null) return; st.fb = +i; st.answers.push(+i); renderSheet(); },
+  qn: async () => {
+    const id = sheet.id, st = quizState[id], qs = activities[id].questions;
+    st.i++; st.fb = null;
+    if (st.i >= qs.length) {
+      const score = st.answers.filter((x, i) => x === qs[i].c).length;
+      await respond(id, { answers: st.answers, score }); await addScore(me.id, score);
+      delete quizState[id]; toast(`🧠 ${score} von 5 richtig!`, `+${score} Punkte`);
+    }
+    renderSheet();
+  },
+  vote: p => respond(sheet.id, { vote: p }),
+  estimate: () => { const v = parseFloat($("#est-" + sheet.id).value.replace(",", ".")); if (isNaN(v)) return toast("Bitte eine Zahl eingeben"); respond(sheet.id, { value: v }); },
+  never: v => respond(sheet.id, { yes: v === "1" }),
+  adult: () => { sheet.adult = !sheet.adult; reroll(); },
+  cahPlay: i => CAH.play(+i),
+  cahVote: p => CAH.vote(p),
+  cahForceVote: () => CAH.forceVote(),
+  cahForceResult: () => CAH.forceResult(),
+  cahNext: () => CAH.next(),
+  reveal: () => { sheet.reveal = activities[sheet.id].ch.idx; renderSheet(); },
+  chOk: () => chStep(true),
+  chNo: () => chStep(false),
+  finish: () => { const a = activities[sheet.id]; a.type === "charade" ? finishCharade(sheet.id) : a.type === "cah" ? finishCah(sheet.id) : finalize(sheet.id); },
+  del: async () => { if (!confirm("Diese Runde wirklich löschen?")) return; const id = sheet.id; closeSheet(); await DB.remove("activities/" + id); },
+  kick: async p => { if (confirm(`${nameOf(p)} entfernen?`)) await DB.remove("players/" + p); },
+  resetScores: async () => { if (!confirm("Alle Punkte auf 0 setzen?")) return; const u = {}; Object.keys(players).forEach(p => u[p + "/score"] = 0); await DB.update("players", u); },
+  resetAll: async () => { if (!confirm("Alle Runden löschen und Punkte zurücksetzen?")) return; await DB.remove("activities"); ACTIONS.resetScoresNoConfirm(); },
+  resetScoresNoConfirm: async () => { const u = {}; Object.keys(players).forEach(p => u[p + "/score"] = 0); await DB.update("players", u); },
+  share: async () => {
+    const url = location.href.split("#")[0];
+    try { if (navigator.share) await navigator.share({ title: "Friendsgiving 🦃", text: "Mach mit bei unseren Friendsgiving-Spielen!", url }); else { await navigator.clipboard.writeText(url); toast("Link kopiert!"); } } catch {}
+  },
+  logout: async () => { if (!confirm("Abmelden und von der Gästeliste entfernen?")) return; await DB.remove("players/" + me.id); }
+};
+
+document.addEventListener("click", e => {
+  unlockAudio();
+  const el = e.target.closest("[data-act]");
+  if (el) { e.preventDefault(); ACTIONS[el.dataset.act]?.(el.dataset.arg, el, e); return; }
+  if (e.target.id === "sheet") closeSheet();
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "lName") ACTIONS.join(); });
+setInterval(() => {
+  document.querySelectorAll("[data-deadline]").forEach(el => {
+    const s = Math.ceil((+el.dataset.deadline - Date.now()) / 1000);
+    el.textContent = s > 0 ? `⏱️ ${s}s` : "⏰ Zeit um!";
+    el.style.color = s <= 10 ? "var(--bad)" : "";
+  });
+}, 500);
+
+/* ================= Start ================= */
+(async () => {
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => swReg = r).catch(() => {});
+  await initDB();
+  const saved = JSON.parse(localStorage.getItem(ME_KEY) || "null");
+  if (saved) {
+    me = saved;
+    await DB.update(`players/${me.id}`, { name: me.name, role: me.role });
+    // Falls der Eintrag neu angelegt wurde (z.B. nach Reset), Score initialisieren
+    DB.tx(`players/${me.id}/score`, v => v == null ? 0 : undefined);
+  }
+  DB.on("players", v => {
+    players = v || {};
+    if (me) {
+      if (players[me.id]) wasPresent = true;
+      else if (wasPresent) { me = null; wasPresent = false; localStorage.removeItem(ME_KEY); closeSheet(); toast("Du bist nicht mehr angemeldet."); }
+    }
+    render(); renderSheet();
+  });
+  DB.on("activities", v => { activities = v || {}; handleNotifications(); render(); renderSheet(); });
+  render();
+})();
+</script>
+</body>
+</html>
