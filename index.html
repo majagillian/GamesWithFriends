@@ -37,6 +37,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--pri)}
 .chip{border:2px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font:inherit;color:inherit;cursor:pointer}
 .chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .row{display:flex;gap:10px}.row>*{flex:1}
+.row.tight{flex:none;gap:6px;align-items:center}.row.tight>*{flex:none;white-space:nowrap}
 .prompt{font-size:20px;font-weight:700;background:var(--soft);border-radius:16px;padding:18px;margin:12px 0;line-height:1.3}
 .item{display:flex;gap:12px;align-items:center;background:#fff;border-radius:14px;padding:12px;margin:8px 0;box-shadow:0 1px 2px rgba(80,40,10,.06);cursor:pointer}
 .item .ic{font-size:24px}.item .grow{flex:1;min-width:0}
@@ -74,6 +75,24 @@ nav.tabs button.active{color:var(--pri);font-weight:700}
 .wcard{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:14px;margin:8px 0;font:inherit;font-weight:600;line-height:1.35;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .wcard.picked{border-color:var(--pri);background:var(--soft)}
 u.fill{text-decoration:none;color:var(--pri);border-bottom:2px solid var(--pri)}
+body.mod #app{max-width:1240px;padding-bottom:30px}
+.modgrid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:10px}
+@media(max-width:820px){.modgrid{grid-template-columns:minmax(0,1fr)}}
+.stage{background:#fff;border-radius:24px;padding:clamp(18px,3vw,36px);box-shadow:0 2px 10px rgba(80,40,10,.1);min-height:60vh}
+.big{font-size:clamp(26px,3.6vw,44px);font-weight:800;line-height:1.2;margin:14px 0;text-wrap:balance}
+.huge{font-size:clamp(40px,7vw,84px);font-weight:800;line-height:1.1}
+.who{font-size:clamp(18px,2.2vw,26px)}
+.stage .black{font-size:clamp(22px,3vw,36px)}
+.stage .wcard{font-size:clamp(17px,2vw,24px);cursor:default}
+.ctlbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.ctlbar .btn{flex:1;min-width:170px;margin:0}
+.reveal{text-align:center;border-radius:16px;padding:14px;margin:10px 0;animation:pop .35s ease-out}
+.reveal.ok{background:#dcfce7}.reveal.no{background:#fee2e2}
+.reveal .term{background:transparent;padding:6px 0;margin:4px 0}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none}}
+canvas.pad,canvas.drawview{display:block;width:100%;aspect-ratio:4/3;height:auto;background:#fff;border:2px solid var(--line);border-radius:14px;margin:10px 0}
+canvas.pad{touch-action:none;border-color:var(--pri)}
+canvas.drawview.big{max-height:52vh;width:auto;max-width:100%;margin:10px auto}
 .hero{font-size:56px;text-align:center;margin-top:30px}
 </style>
 </head>
@@ -326,10 +345,10 @@ function estMin(g, n, k) {
   const m = {
     question: 1 + 1.0 * k,          // Antwort tippen + vorlesen
     quiz: 3,                        // 5 Fragen à ~30 s, alle parallel
-    charade: 2 + 10 * 1.3,          // Teams einteilen + 10 Begriffe inkl. Wechsel
+    charade: 1 + 10 * (S().chPause + 0.7 * S().chDur + 10) / 60, // 10 Begriffe: Pause + Darstellen + Auflösen
     likely: 1 + 0.1 * n,            // Frage vorlesen, abstimmen, lachen
     estimate: 2 + 0.1 * k,
-    never: 1 + 0.15 * k,            // inkl. kurzer Geschichten
+    never: 1 + 8 * 0.75,            // 8 Sätze inkl. Geschichten
     cah: 1 + 5 * (1.5 + 0.25 * k + 0.5) // 5 × (Karte wählen + alle Antworten vorlesen + abstimmen)
   }[g];
   return Math.max(1, Math.round(m));
@@ -337,6 +356,8 @@ function estMin(g, n, k) {
 const defaultK = (g, n) => g === "question" ? 1 : g === "quiz" ? 1 : n;
 
 /* ================= Helfer ================= */
+// Rückfrage; in eingebetteten Ansichten (Prototyp) sind Browser-Dialoge gesperrt
+const ask = msg => { if (DEMO) return true; try { return confirm(msg); } catch { return true; } };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -346,9 +367,16 @@ const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 
 const fmt = n => Number(n).toLocaleString("de-DE");
 
 /* ================= Datenbank-Schicht ================= */
+// Prototyp-Modus (?demo): 3 simulierte Gäste, nichts wird gespeichert
+const DEMO = window.FG_DEMO === true || new URLSearchParams(location.search).has("demo");
+const store = {
+  get: k => { try { return DEMO ? null : localStorage.getItem(k); } catch { return null; } },
+  set: (k, v) => { try { if (!DEMO) localStorage.setItem(k, v); } catch {} },
+  del: k => { try { localStorage.removeItem(k); } catch {} }
+};
 let DB;
 async function initDB() {
-  if (FIREBASE_CONFIG && FIREBASE_CONFIG.databaseURL) {
+  if (!DEMO && FIREBASE_CONFIG && FIREBASE_CONFIG.databaseURL) {
     const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
     const f = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
     const db = f.getDatabase(initializeApp(FIREBASE_CONFIG));
@@ -362,11 +390,11 @@ async function initDB() {
       remove: p => f.remove(r(p)),
       tx: async (p, fn) => { const res = await f.runTransaction(r(p), fn); return { committed: res.committed, value: res.snapshot.val() }; }
     };
-  } else DB = localDB();
+  } else DB = localDB(!DEMO);
 }
-function localDB() {
+function localDB(persist = true) {
   const KEY = "fg-local-" + ROOM, listeners = [];
-  let state = JSON.parse(localStorage.getItem(KEY) || "{}");
+  let state = persist ? JSON.parse(store.get(KEY) || "{}") : {};
   const parts = p => p ? p.split("/").filter(Boolean) : [];
   const clone = v => v == null ? null : JSON.parse(JSON.stringify(v));
   const get = p => parts(p).reduce((o, k) => o == null ? null : (o[k] ?? null), state);
@@ -377,7 +405,7 @@ function localDB() {
     if (v == null) delete o[last]; else o[last] = clone(v);
   }
   const emit = () => listeners.forEach(([p, cb]) => cb(clone(get(p))));
-  const commit = () => { localStorage.setItem(KEY, JSON.stringify(state)); emit(); };
+  const commit = () => { if (persist) store.set(KEY, JSON.stringify(state)); emit(); };
   window.addEventListener("storage", e => { if (e.key === KEY) { state = JSON.parse(e.newValue || "{}"); emit(); } });
   return {
     mode: "local",
@@ -392,7 +420,7 @@ function localDB() {
 
 /* ================= Zustand ================= */
 const ME_KEY = "fg-me-" + ROOM;
-let me = null, players = {}, activities = {};
+let me = null, players = {}, activities = {}, moderators = {};
 let view = "home", sheet = null, loginRole = "guest", wasPresent = false;
 const quizState = {};
 
@@ -465,6 +493,11 @@ function handleNotifications() {
     if (prev === undefined && a.createdBy !== me.id) {
       const mine = a.type === "charade" ? !!(a.ch && [...a.ch.teams.A, ...a.ch.teams.B].includes(me.id)) : !!a.targets?.[me.id];
       let body = `${nameOf(a.createdBy)} hat eine Runde gestartet${mine ? " – du bist dabei!" : "."}`;
+      if (a.type === "question") {
+        const t = Object.keys(a.targets || {})[0];
+        if (mine) { notify("🎯 Du wurdest ausgewählt!", `Zufallsfrage: „${a.text}“ – beantworte sie laut in der Runde.`, id, true); continue; }
+        body = `Der Zufall hat ${nameOf(t)} ausgewählt. Hört gut zu!`;
+      }
       if (a.type === "charade" && chActor(a) === me.id) body += " Du stellst als Erstes dar!";
       notify(`${G.icon} ${G.name}`, body, id, mine);
     } else if (prev === "open" && a.status === "done") {
@@ -474,8 +507,19 @@ function handleNotifications() {
 }
 
 /* ================= Spiel-Logik ================= */
-const nameOf = id => players[id]?.name || "Jemand";
-const isHost = () => !!me && players[me.id]?.role === "host";
+const CH_MODES = {
+  pantomime: { icon: "🤸", name: "Pantomime", verb: "stellt pantomimisch dar", hint: "Ohne Worte und ohne Geräusche darstellen!" },
+  describe: { icon: "🗣️", name: "Beschreiben", verb: "beschreibt", hint: "Beschreiben, ohne den Begriff oder Teile davon zu sagen!" },
+  draw: { icon: "🎨", name: "Malen", verb: "malt", hint: "Auf dem Handy malen – keine Buchstaben, keine Zahlen!" }
+};
+let settings = {};
+const S = () => ({ chMode: "pantomime", chDur: 60, chPause: 8, autoQ: false, autoQMin: 15, ...settings });
+const chMode = ch => ch.modes?.[ch.idx] || "pantomime";
+const chPaused = ch => Date.now() < ch.turnStart;
+const chDeadline = ch => ch.turnStart + (ch.dur || 60) * 1000;
+const nameOf = id => id === "auto" ? "Die App" : players[id]?.name || moderators[id]?.name || (String(id).startsWith("mod_") ? "Moderator" : "Jemand");
+const isMod = () => !!me && me.role === "moderator";
+const isHost = () => !!me && (isMod() || players[me.id]?.role === "host");
 function chActor(a) { const ch = a.ch; if (!ch) return null; const m = ch.teams[ch.turn] || []; return m.length ? m[(ch.actorIdx?.[ch.turn] || 0) % m.length] : null; }
 function needsMe(a) {
   if (!me || a.status !== "open") return false;
@@ -511,14 +555,15 @@ async function addScore(pid, n) {
   if (!players[pid] || !n) return;
   await DB.tx(`players/${pid}/score`, v => (v || 0) + n);
 }
-async function respond(id, data) {
-  await DB.set(`activities/${id}/responses/${me.id}`, { ...data, at: Date.now() });
+async function respond(id, data, pid = me.id) {
+  await DB.set(`activities/${id}/responses/${pid}`, { ...data, at: Date.now() });
   const a = activities[id];
   if (a && a.status === "open" && Object.keys(a.targets || {}).every(p => a.responses?.[p] || !players[p])) finalize(id);
 }
 async function finalize(id) {
   const r = await DB.tx(`activities/${id}/status`, s => s === "open" ? "done" : undefined);
   if (!r.committed) return;
+  DB.set(`activities/${id}/doneAt`, Date.now());
   const a = activities[id]; if (!a) return;
   if (a.type === "estimate") for (const p of estimateWinners(a)) await addScore(p, 3);
 }
@@ -534,47 +579,73 @@ function cahResolve(c) {
   return winners;
 }
 const cahActive = c => (c.players || []).filter(p => players[p]);
-async function cahTx(fn) {
-  const id = sheet.id; let out = null;
+async function cahTx(fn, id = sheet.id) {
+  let out = null;
   const r = await DB.tx(`activities/${id}/cah`, c => { out = null; if (!c) return undefined; return fn(c, v => out = v); });
   if (r.committed && Array.isArray(out)) for (const p of out) await addScore(p, 1);   // Rundensieger
   if (r.committed && out === "end") await finishCah(id);
   return r;
 }
+function chSettingsLine() {
+  const st = S();
+  return `${st.chMode === "mix" ? "🎲 Gemischt" : CH_MODES[st.chMode].icon + " " + CH_MODES[st.chMode].name} · ${st.chDur} s pro Begriff · ${st.chPause} s Pause`;
+}
+function settingsHTML() {
+  const st = S(), can = isHost();
+  const chip = (k, v, label) => `<button class="chip ${st[k] === v ? "on" : ""}" ${can ? `data-act="setS" data-arg="${k}:${v}"` : "disabled"}>${label}</button>`;
+  return `<h2>⚙️ Einstellungen für den Abend</h2>
+    ${can ? "" : '<p class="muted small">Nur Gastgeber und Moderator können die Einstellungen ändern.</p>'}
+    <h3>🎭 Scharade – wie werden Begriffe dargestellt?</h3>
+    <div class="chips">${Object.entries(CH_MODES).map(([k, m]) => chip("chMode", k, `${m.icon} ${m.name}`)).join("")}${chip("chMode", "mix", "🎲 Gemischt")}</div>
+    <p class="small muted">${st.chMode === "mix" ? "Jeder Begriff bekommt zufällig eine Darstellungsart." : CH_MODES[st.chMode].hint}${st.chMode === "draw" || st.chMode === "mix" ? " Gemalt wird direkt auf dem Handy – alle anderen (und das Moderator-Tablet) sehen die Zeichnung live." : ""}</p>
+    <h3>⏱️ Zeit pro Begriff</h3><div class="chips">${[45, 60, 90, 120].map(v => chip("chDur", v, v + " s")).join("")}</div>
+    <h3>⏸️ Pause zwischen zwei Begriffen</h3><div class="chips">${[5, 8, 12].map(v => chip("chPause", v, v + " s")).join("")}</div>
+    <p class="small muted">In der Pause wird der letzte Begriff aufgelöst, danach startet der Timer automatisch. Änderungen gelten für neu gestartete Scharade-Runden.</p>
+    <h3>🎲 Zufallsfragen zwischendurch</h3>
+    <div class="chips">${chip("autoQ", false, "Aus")}${chip("autoQ", true, "An")}</div>
+    ${st.autoQ ? `<label>Alle …</label><div class="chips">${[...(DEMO ? [1] : []), 5, 10, 15, 20, 30].map(v => chip("autoQMin", v, v + " Min.")).join("")}</div>` : ""}
+    <p class="small muted">Ist das an, stellt die App von selbst einer zufälligen Person eine Frage – aber nur, wenn gerade kein Spiel läuft und seit dem letzten Spiel die eingestellte Zeit vergangen ist.</p>
+    <h3>🔊 Vorlesen</h3>
+    <p class="small">Vorgelesen wird nur auf dem <b>Moderator-Gerät</b>. ${isMod() ? "Das ist dieses Gerät." : modActive() ? "Ein Moderator-Gerät ist verbunden. ✅" : "Gerade ist kein Moderator-Gerät verbunden – melde z. B. ein Tablet als „Moderator-Gerät“ an."}</p>
+    ${isMod() ? `<button class="btn ghost" data-act="testVoice">🔈 Ton & Stimme testen</button>${speechHint()}` : ""}
+    <p class="small muted">Hörst du nichts? Lautstärke hochdrehen und am iPhone/iPad den Stumm-Schalter ausschalten.</p>`;
+}
+function finishAct(id) { const a = activities[id]; if (!a) return; a.type === "charade" ? finishCharade(id) : a.type === "cah" ? finishCah(id) : finalize(id); }
 async function finishCah(id) {
   const s = await DB.tx(`activities/${id}/status`, v => v === "open" ? "done" : undefined);
+  if (s.committed) DB.set(`activities/${id}/doneAt`, Date.now());
   if (s.committed) await DB.set(`activities/${id}/cah/phase`, "end");
 }
 const CAH = {
-  play: i => cahTx(c => {
+  play: (i, pid = me.id, id = sheet.id) => cahTx(c => {
     c.subs = c.subs || {};
-    const h = c.hands?.[me.id];
-    if (c.phase !== "pick" || c.subs[me.id] || !h?.[i]) return;
-    c.subs[me.id] = h[i]; h.splice(i, 1);
+    const h = c.hands?.[pid];
+    if (c.phase !== "pick" || c.subs[pid] || !h?.[i]) return;
+    c.subs[pid] = h[i]; h.splice(i, 1);
     if (cahActive(c).every(p => c.subs[p])) c.phase = "vote";
     return c;
-  }),
-  vote: pid => cahTx((c, set) => {
+  }, id),
+  vote: (pid, voter = me.id, id = sheet.id) => cahTx((c, set) => {
     c.votes = c.votes || {};
-    if (c.phase !== "vote" || c.votes[me.id] || pid === me.id || !c.subs?.[pid]) return;
-    c.votes[me.id] = pid;
+    if (c.phase !== "vote" || c.votes[voter] || pid === voter || !c.subs?.[pid]) return;
+    c.votes[voter] = pid;
     // fertig, wenn alle abgestimmt haben (wer nur die eigene Karte wählen könnte, zählt nicht)
     if (cahActive(c).every(p => c.votes[p] || !Object.keys(c.subs).some(x => x !== p))) set(cahResolve(c));
     return c;
-  }),
-  forceVote: () => cahTx(c => { if (c.phase !== "pick" || Object.keys(c.subs || {}).length < 2) return; c.phase = "vote"; return c; }),
-  forceResult: () => cahTx((c, set) => { if (c.phase !== "vote" || !Object.keys(c.votes || {}).length) return; set(cahResolve(c)); return c; }),
-  next: () => cahTx((c, set) => {
+  }, id),
+  forceVote: (id = sheet.id) => cahTx(c => { if (c.phase !== "pick" || Object.keys(c.subs || {}).length < 2) return; c.phase = "vote"; return c; }, id),
+  forceResult: (id = sheet.id) => cahTx((c, set) => { if (c.phase !== "vote" || !Object.keys(c.votes || {}).length) return; set(cahResolve(c)); return c; }, id),
+  next: (id = sheet.id) => cahTx((c, set) => {
     if (c.phase !== "result") return;
     if (c.round + 1 >= c.prompts.length) { c.phase = "final"; set("end"); return c; }
     c.deck = c.deck || [];
     for (const p of Object.keys(c.subs || {})) { if (c.deck.length) { c.hands[p] = c.hands[p] || []; c.hands[p].push(c.deck.pop()); } }
     c.round++; c.subs = null; c.votes = null; c.phase = "pick";
     return c;
-  })
+  }, id)
 };
-async function chStep(ok) {
-  const id = sheet.id, a = activities[id]; if (!a?.ch) return;
+async function chStep(ok, id = sheet.id) {
+  const a = activities[id]; if (!a?.ch) return;
   const exp = a.ch.idx;
   const r = await DB.tx(`activities/${id}/ch`, ch => {
     if (!ch || ch.idx !== exp) return undefined;
@@ -584,7 +655,7 @@ async function chStep(ok) {
     ch.log.push({ term: ch.terms[ch.idx], team, actor: m[(ch.actorIdx[team] || 0) % m.length], ok: !!ok });
     if (ok) ch.scores[team] = (ch.scores[team] || 0) + 1;
     ch.actorIdx[team] = (ch.actorIdx[team] || 0) + 1;
-    ch.idx++; ch.turn = team === "A" ? "B" : "A"; ch.turnStart = Date.now();
+    ch.idx++; ch.turn = team === "A" ? "B" : "A"; ch.turnStart = Date.now() + (ch.pause ?? 8) * 1000;
     return ch;
   });
   if (r.committed && r.value.idx >= r.value.terms.length) finishCharade(id);
@@ -592,6 +663,7 @@ async function chStep(ok) {
 async function finishCharade(id) {
   const s = await DB.tx(`activities/${id}/status`, v => v === "open" ? "done" : undefined);
   if (!s.committed) return;
+  DB.set(`activities/${id}/doneAt`, Date.now());
   const ch = activities[id]?.ch; if (!ch) return;
   for (const t of ["A", "B"]) { const pts = ch.scores?.[t] || 0; for (const p of ch.teams[t] || []) await addScore(p, pts); }
 }
@@ -599,10 +671,13 @@ async function finishCharade(id) {
 /* ================= Rendering: Hauptansicht ================= */
 function render() {
   const app = $("#app");
+  document.body.classList.toggle("mod", isMod());
   if (!me) { if (!app.querySelector("#lName")) { app.innerHTML = loginHTML(); } return; }
+  if (isMod()) { app.innerHTML = modHTML(); paintDrawings(app); return; }
   app.innerHTML = headerHTML() + (view === "home" ? homeHTML() : view === "scores" ? scoresHTML() : playersHTML()) + navHTML();
 }
 function modeWarn() {
+  if (DEMO) return `<div class="warn">🧪 <b>Prototyp:</b> Tom, Mia und Jonas sind simulierte Gäste. Sie antworten, legen Karten und stimmen automatisch ab – und starten auch selbst mal eine Runde. Nichts wird gespeichert.</div>`;
   return DB.mode === "local" ? `<div class="warn">⚠️ <b>Demo-Modus:</b> Es ist noch keine Firebase-Datenbank eingetragen. Die App synchronisiert nur zwischen Tabs in diesem Browser. Für mehrere Handys siehe README.</div>` : "";
 }
 function loginHTML() {
@@ -612,6 +687,8 @@ function loginHTML() {
     <label for="lName">Dein Name</label><input id="lName" maxlength="24" autocomplete="nickname" placeholder="z.B. Lena">
     <label>Ich bin …</label>
     <div class="row"><button class="chip on" data-act="role" data-arg="guest">🍽️ Gast</button><button class="chip" data-act="role" data-arg="host">👑 Gastgeber</button></div>
+    <div class="row" style="margin-top:8px"><button class="chip" data-act="role" data-arg="moderator">📺 Moderator-Gerät (z.B. Tablet)</button></div>
+    <p class="muted small" id="modHint" hidden>Das Moderator-Gerät spielt nicht mit: Es zeigt alles groß an, gibt bei Neuem einen Signalton und liest Fragen und Antworten vor. Stell es gut sichtbar auf den Tisch.</p>
     <div id="pinWrap" hidden><label for="lPin">Gastgeber-PIN</label><input id="lPin" inputmode="numeric" type="password"></div>
     <button class="btn" data-act="join">Beitreten</button>
   </div>${modeWarn()}`;
@@ -619,7 +696,7 @@ function loginHTML() {
 function headerHTML() {
   const host = isHost();
   return `<header class="top"><div class="brand">🦃 Friendsgiving</div>
-   <div class="row" style="flex:0;gap:6px"><span class="badge ${host ? "host" : ""}">${host ? "👑" : "🍽️"} ${esc(me.name)}</span>${DB.mode === "local" ? '<span class="badge">Demo</span>' : ""}</div></header>
+   <div class="row tight"><span class="badge ${host ? "host" : ""}">${host ? "👑" : "🍽️"} ${esc(me.name)}</span>${DB.mode === "local" ? '<span class="badge">Demo</span>' : ""}</div></header>
    ${"Notification" in window && Notification.permission === "default" ? `<div class="warn" data-act="notif" style="cursor:pointer">🔔 Tippe hier, um Benachrichtigungen zu erlauben.</div>` : ""}`;
 }
 function navHTML() {
@@ -628,7 +705,7 @@ function navHTML() {
 }
 function actItem(id, a) {
   const G = GAMES[a.type]; if (!G) return "";
-  const n = a.type === "charade" ? `${a.ch?.idx || 0}/10 Begriffe` : a.type === "cah" ? `Runde ${Math.min((a.cah?.round || 0) + 1, 5)}/5` : `${Object.keys(a.responses || {}).length}/${Object.keys(a.targets || {}).length} Antworten`;
+  const n = a.type === "charade" ? `${a.ch?.idx || 0}/10 Begriffe` : a.type === "cah" ? `Runde ${Math.min((a.cah?.round || 0) + 1, 5)}/5` : a.type === "never" ? `Satz ${(a.idx || 0) + 1}/${neverItems(a).length}` : a.type === "question" ? `an ${nameOf(Object.keys(a.targets || {})[0])}` : `${Object.keys(a.responses || {}).length}/${Object.keys(a.targets || {}).length} Antworten`;
   const pill = needsMe(a) ? '<span class="pill me">Du bist dran!</span>' : a.status === "open" ? '<span class="pill live">läuft</span>' : '<span class="pill">beendet</span>';
   return `<div class="item" data-act="open" data-arg="${id}"><div class="ic">${G.icon}</div><div class="grow"><b>${G.name}</b>
     <div class="muted small">${esc(nameOf(a.createdBy))} · ${ago(a.createdAt)} · ${n}</div></div>${pill}</div>`;
@@ -639,6 +716,7 @@ function homeHTML() {
   const np = Object.keys(players).length;
   const total = Object.keys(GAMES).reduce((s, k) => s + estMin(k, np, defaultK(k, np)), 0);
   return `${modeWarn()}
+   ${modActive() ? `<div class="card small">📺 <b>Ein Moderator ist dabei</b> und liest alles vor. Das Handy darf zwischendurch ruhig liegen bleiben – es meldet sich, wenn du dran bist. 😉</div>` : ""}
    ${mine.length ? `<h2>🔔 Für dich offen</h2>${mine.map(([id, a]) => actItem(id, a)).join("")}` : ""}
    <h2>Neues Spiel starten</h2>
    <p class="muted small">⏱️ Dauer geschätzt für ${np} angemeldete Person${np === 1 ? "" : "en"} · alle Spiele einmal: ca. ${total} Min.</p>
@@ -658,6 +736,7 @@ function playersHTML() {
   return `<h2>👥 ${list.length} Personen am Tisch</h2>
    ${list.map(([id, p]) => `<div class="rank"><div class="pos">${p.role === "host" ? "👑" : "🍽️"}</div><div style="flex:1"><b>${esc(p.name)}</b><div class="muted small">${p.role === "host" ? "Gastgeber" : "Gast"}</div></div>
      ${isHost() && id !== me.id ? `<button class="mini" data-act="kick" data-arg="${id}">Entfernen</button>` : ""}</div>`).join("")}
+   <button class="btn ghost" data-act="settings">⚙️ Einstellungen für den Abend</button>
    <h3>Gäste einladen</h3><p class="muted small">Teile diesen Link oder zeig ihn als QR-Code:</p>
    <div class="card small" style="word-break:break-all">${esc(location.href.split("#")[0])}</div>
    <button class="btn ghost" data-act="share">🔗 Link teilen</button>
@@ -674,7 +753,10 @@ function renderSheet() {
   body.querySelectorAll("[data-keep]").forEach(el => { kept[el.id] = el.type === "radio" ? el.checked : el.value; });
   const ae = document.activeElement, focusId = ae && body.contains(ae) ? ae.id : null;
   let sel; try { sel = [ae.selectionStart, ae.selectionEnd]; } catch {}
-  body.innerHTML = `<button class="close-x" data-act="close">✕</button>` + (sheet.kind === "create" ? createHTML() : actHTML());
+  const keepNodes = {}; body.querySelectorAll("[data-persist]").forEach(el => keepNodes[el.id] = el);
+  body.innerHTML = `<button class="close-x" data-act="close">✕</button>` + (sheet.kind === "create" ? createHTML() : sheet.kind === "settings" ? settingsHTML() : actHTML());
+  body.querySelectorAll("[data-persist]").forEach(el => { if (keepNodes[el.id]) el.replaceWith(keepNodes[el.id]); });
+  initPads(); paintDrawings(body);
   for (const id in kept) { const el = document.getElementById(id); if (el) { if (el.type === "radio") el.checked = kept[id]; else el.value = kept[id]; } }
   if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); try { el.setSelectionRange(...sel); } catch {} } }
 }
@@ -688,10 +770,12 @@ function targetsHTML() {
 function createHTML() {
   const g = sheet.game, G = GAMES[g];
   let h = `<h2>${G.icon} ${G.name}</h2><p class="muted">${G.desc}</p>`;
-  if (g === "question") h += `<label for="cText">Frage (änderbar)</label><textarea id="cText" data-keep rows="3">${esc(sheet.text)}</textarea><button class="mini" data-act="reroll">🎲 Andere Frage</button>`;
+  if (g === "question") h += `<label for="cText">Frage (änderbar)</label><textarea id="cText" data-keep rows="3">${esc(sheet.text)}</textarea><button class="mini" data-act="reroll">🎲 Andere Frage</button>
+     <div class="card small">🎯 <b>Der Zufall entscheidet, wer gefragt wird.</b> Die ausgewählte Person bekommt eine Benachrichtigung und beantwortet die Frage <b>laut in der Runde</b>. Wer schon dran war, kommt seltener nochmal dran.</div>`;
   if (g === "likely") h += `<div class="prompt">Wer würde eher ${esc(sheet.text)}?</div><button class="mini" data-act="reroll">🎲 Andere Frage</button>`;
-  if (g === "never") h += `<label for="cText">Ich hab noch nie … (änderbar)</label><textarea id="cText" data-keep rows="2">${esc(sheet.text)}</textarea>
-     <div class="row" style="margin-top:8px"><button class="mini" data-act="reroll">🎲 Anderer Satz</button><button class="mini" data-act="adult">${sheet.adult ? "🔞 Ü18-Sätze: an" : "🧁 Ü18-Sätze: aus"}</button></div>`;
+  if (g === "never") h += `<div class="card small">🙋 Es kommen nacheinander <b>${NEVER_ROUND} Sätze</b>. Wer es schon gemacht hat, <b>hebt die Hand</b> – und erzählt die Geschichte dazu. Niemand muss etwas ins Handy tippen.
+     Mit „Nächster Satz“ geht es weiter.</div>
+     <div class="row" style="margin-top:8px"><button class="mini" data-act="adult">${sheet.adult ? "🔞 Ü18-Sätze: an" : "🧁 Ü18-Sätze: aus"}</button></div>`;
   if (g === "estimate") h += `<div class="prompt">${esc(sheet.item[0])}</div><button class="mini" data-act="reroll">🎲 Andere Frage</button>`;
   if (g === "quiz") h += `<p class="small">Jede ausgewählte Person bekommt dieselben 5 Fragen. Wähle mehrere aus, um gegeneinander anzutreten.</p>`;
   if (g === "cah") {
@@ -704,10 +788,11 @@ function createHTML() {
   }
   if (g === "charade") {
     const n = Object.keys(players).length;
-    h += `<div class="card small">👥 ${n} Personen werden zufällig in <b>Team A</b> und <b>Team B</b> eingeteilt. Die Teams wechseln sich ab, jede Person stellt reihum dar. Die darstellende Person sieht den Begriff auf ihrem Handy und tippt auf „Erraten“ oder „Nicht geschafft“. 60 Sekunden pro Begriff.</div>
+    h += `<div class="card small">👥 ${n} Personen werden zufällig in <b>Team A</b> und <b>Team B</b> eingeteilt. Die Teams wechseln sich ab, jede Person stellt reihum dar. Die darstellende Person sieht den Begriff auf ihrem Handy und tippt auf „Erraten“ oder „Nicht geschafft“. Danach wird der Begriff kurz für alle aufgelöst, es folgt eine kurze Pause und dann startet der Timer.</div>
+     <div class="card small">⚙️ <b>Einstellungen für den Abend:</b> ${chSettingsLine()}${isHost() ? ` <button class="mini" data-act="settings">ändern</button>` : ""}</div>
      ${n < 2 ? '<div class="warn">Es müssen mindestens 2 Personen angemeldet sein.</div>' : ""}`;
-  } else if (g !== "cah") h += targetsHTML();
-  const np = Object.keys(players).length, k = g === "charade" || g === "cah" ? np : sheet.sel.size;
+  } else if (!["cah", "question", "never"].includes(g)) h += targetsHTML();
+  const np = Object.keys(players).length, k = g === "charade" || g === "cah" ? np : g === "question" ? 1 : sheet.sel.size;
   h += `<p class="small" style="margin-top:14px">⏱️ Geschätzte Dauer: <b>ca. ${estMin(g, np, k)} Min.</b> bei ${k} Mitspielenden</p>`;
   h += `<button class="btn" data-act="start">Los geht's! 🚀</button>`;
   return h;
@@ -715,12 +800,15 @@ function createHTML() {
 
 const R = {}; // Renderer pro Spieltyp
 R.question = (a, s) => {
-  let h = `<div class="prompt">${esc(a.text)}</div>`;
-  if (s.canPlay) h += `<textarea id="ans-${s.id}" data-keep rows="3" placeholder="Deine Antwort …"></textarea><button class="btn" data-act="answer">Antwort senden</button>`;
-  const e = Object.entries(s.r);
-  if (e.length && !s.canPlay) h += `<h3>Antworten</h3>` + e.map(([p, x]) => `<div class="answer"><div class="grow"><b>${esc(nameOf(p))}</b><div>${esc(x.text)}</div></div>
-     ${x.bonus ? '<span class="pill">🏆 +1</span>' : isHost() ? `<button class="mini" data-act="bonus" data-arg="${p}">🏆 +1</button>` : ""}</div>`).join("");
-  else if (e.length) h += `<p class="muted small">${e.length} Antwort(en) eingegangen – du siehst sie, sobald du geantwortet hast.</p>`;
+  const t = Object.keys(a.targets || {})[0], x = s.r[t], N = esc(nameOf(t));
+  let h = `<p class="who">🎯 Frage an <b>${N}</b>${t === me.id ? " – das bist du!" : ""}</p><div class="prompt">${esc(a.text)}</div>`;
+  if (s.open) {
+    h += t === me.id ? `<p>🗣️ <b>Beantworte die Frage laut in der Runde!</b> Das Handy kannst du dabei weglegen.</p>` : `<p class="muted">🗣️ ${N} antwortet laut – hört gut zu!</p>`;
+    if (t === me.id || isHost() || a.createdBy === me.id) h += `<button class="btn" data-act="answered">✅ Frage ist beantwortet</button>`;
+  } else {
+    h += `<div class="answer"><div class="grow">✅ <b>${N}</b> hat geantwortet.</div>${x?.bonus ? '<span class="pill">👏 +1</span>' : isHost() ? `<button class="mini" data-act="bonus" data-arg="${t}">👏 +1</button>` : ""}</div>`;
+    h += `<button class="btn" data-act="quickQ">🎲 Nächste Zufallsfrage</button>`;
+  }
   return h;
 };
 R.quiz = (a, s) => {
@@ -760,13 +848,24 @@ R.estimate = (a, s) => {
     `<div class="rank"><div style="flex:1"><b>${esc(nameOf(p))}</b> ${w.includes(p) ? "🎯 +3" : ""}<div class="muted small">daneben um ${fmt(Math.abs(x.value - a.answer))}</div></div><div class="pts">${fmt(x.value)}</div></div>`).join("");
   return h;
 };
+const NEVER_ROUND = 8;
+const neverItems = a => a.items || [a.text];
 R.never = (a, s) => {
-  let h = `<div class="prompt">Ich hab noch nie ${esc(a.text)}.</div>`;
-  if (s.canPlay) return h + `<div class="row"><button class="btn" data-act="never" data-arg="1">🙋 Hab ich schon!</button><button class="btn ghost" data-act="never" data-arg="0">😇 Noch nie</button></div>`;
-  const yes = Object.entries(s.r).filter(([, x]) => x.yes).map(([p]) => esc(nameOf(p)));
-  const no = Object.entries(s.r).filter(([, x]) => !x.yes).map(([p]) => esc(nameOf(p)));
-  return h + `<div class="teams"><div class="team"><b>🙋 Schon gemacht</b><p>${yes.join("<br>") || "–"}</p></div><div class="team"><b>😇 Noch nie</b><p>${no.join("<br>") || "–"}</p></div></div>`;
+  const items = neverItems(a), i = Math.min(a.idx || 0, items.length - 1);
+  let h = `<p class="muted small">Satz ${i + 1} von ${items.length}</p><div class="prompt">Ich hab noch nie ${esc(items[i])}.</div>`;
+  if (s.open) {
+    h += `<p>🙋 <b>Hand hoch, wer's schon gemacht hat</b> – und dann erzählen!</p>`;
+    if (isHost() || a.createdBy === me.id) h += `<button class="btn" data-act="neverNext">${i + 1 >= items.length ? "🏁 Fertig" : "▶️ Nächster Satz"}</button>`;
+    else h += `<p class="muted small">Der Gastgeber schaltet zum nächsten Satz weiter.</p>`;
+  } else h += `<p class="muted">Runde beendet – ${items.length} Sätze, hoffentlich viele Geschichten. 😄</p>`;
+  return h;
 };
+async function neverNext(id) {
+  const a = activities[id]; if (!a || a.status !== "open") return;
+  const exp = a.idx || 0;
+  if (exp + 1 >= neverItems(a).length) return finalize(id);
+  await DB.tx(`activities/${id}/idx`, v => (v || 0) === exp ? exp + 1 : undefined);
+}
 const fillCard = (prompt, ans) => prompt.includes("___")
   ? esc(prompt).replace("___", `<u class="fill">${esc(ans)}</u>`)
   : `${esc(prompt)}<br><u class="fill">${esc(ans)}</u>`;
@@ -816,22 +915,44 @@ R.cah = (a, s) => {
   }
   return h;
 };
+function chRevealHTML(ch, big) {
+  const last = (ch.log || []).slice(-1)[0]; if (!last) return "";
+  return `<div class="reveal ${last.ok ? "ok" : "no"}"><div class="${big ? "who" : ""}"><b>${last.ok ? "✅ Erraten!" : "❌ Nicht erraten"}</b> Der Begriff war:</div>
+    <div class="${big ? "huge" : "term"}">${esc(last.term)}</div>${last.ok ? `<div class="${big ? "who" : "small"}">Punkt für Team ${last.team} 🎉</div>` : ""}</div>`;
+}
+function chPauseHTML(ch, act, big) {
+  const m = CH_MODES[chMode(ch)];
+  return (chRevealHTML(ch, big) || `<div class="${big ? "big" : "term"} center">🎭 Gleich geht's los!</div>`) +
+    `<p class="center ${big ? "who" : ""}">Als Nächstes: <b>${esc(nameOf(act))}</b> (Team ${ch.turn}) · ${m.icon} ${m.name}</p>
+     <div class="timer ${big ? "huge" : ""}" data-until="${ch.turnStart}"></div>`;
+}
+const drawView = (id, ch, cls = "") => `<canvas class="drawview ${cls}" width="800" height="600" data-id="${id}" data-idx="${ch.idx}"></canvas>`;
 R.charade = (a, s) => {
   const ch = a.ch, actor = chActor(a), done = !s.open || ch.idx >= ch.terms.length;
   const teamBox = t => `<div class="team ${!done && ch.turn === t ? "active" : ""}"><b>Team ${t}</b><div class="score">${ch.scores?.[t] || 0}</div><div class="small">${(ch.teams[t] || []).map(p => esc(nameOf(p)) + (p === actor && !done ? " 🎭" : "")).join("<br>")}</div></div>`;
   let h = `<div class="teams">${teamBox("A")}${teamBox("B")}</div>`;
   if (done) {
     const sa = ch.scores?.A || 0, sb = ch.scores?.B || 0;
+    if (ch.idx >= ch.terms.length) h += chRevealHTML(ch);
     h += `<p class="center" style="font-size:22px"><b>${sa === sb ? "🤝 Unentschieden!" : `🏆 Team ${sa > sb ? "A" : "B"} gewinnt!`}</b></p><p class="muted small center">Jedes Teammitglied bekommt so viele Punkte, wie sein Team Begriffe erraten hat.</p>`;
   } else {
-    h += `<p class="center muted">Begriff ${ch.idx + 1} von ${ch.terms.length}</p><div class="timer" data-deadline="${ch.turnStart + 60000}"></div>`;
-    if (actor === me.id || isHost()) {
+    const m = CH_MODES[chMode(ch)], paused = chPaused(ch), mine = actor === me.id, ctl = mine || (isHost() && !isMod());
+    h += `<p class="center muted">Begriff ${ch.idx + 1} von ${ch.terms.length} · ${m.icon} ${m.name}</p>`;
+    if (paused) {
+      h += chPauseHTML(ch, actor, false);
+      if (mine) h += `<p class="center"><b>Du bist als Nächstes dran!</b> Mach dich bereit.</p>`;
+    } else h += `<div class="timer" data-deadline="${chDeadline(ch)}"></div>`;
+    if (ctl) {
       const reveal = sheet.reveal === ch.idx;
-      h += actor === me.id ? `<p class="center"><b>Du stellst dar!</b> Team ${ch.turn} rät.</p>` : `<p class="center">${esc(nameOf(actor))} stellt dar (Gastgeber-Steuerung).</p>`;
-      h += reveal ? `<div class="term">${esc(ch.terms[ch.idx])}</div>` : `<button class="btn ghost" data-act="reveal">👀 Begriff anzeigen (nicht zeigen!)</button>`;
-      h += `<div class="row"><button class="btn ok" data-act="chOk">✓ Erraten</button><button class="btn bad" data-act="chNo">✗ Nicht geschafft</button></div>`;
-    } else {
-      h += `<div class="term" style="font-size:22px">🎭 ${esc(nameOf(actor))} stellt dar<br><span class="muted" style="font-size:16px">Team ${ch.turn} rät!</span></div>`;
+      if (!paused) h += mine ? `<p class="center"><b>Du bist dran: ${m.icon} ${m.name}!</b> Team ${ch.turn} rät.</p>` : `<p class="center">${esc(nameOf(actor))} ${m.verb} (Gastgeber-Steuerung).</p>`;
+      if (mine) h += `<p class="center small">${m.hint}</p>`;
+      h += reveal ? `<div class="term">${esc(ch.terms[ch.idx])}</div>` : `<button class="btn ghost" data-act="reveal">👀 Begriff anzeigen (niemandem zeigen!)</button>`;
+      if (!paused && mine && chMode(ch) === "draw") h += `<canvas id="pad-${ch.idx}" class="pad" data-persist width="800" height="600" data-id="${s.id}" data-idx="${ch.idx}"></canvas><button class="mini" data-act="padClear">🧽 Alles löschen</button>`;
+      else if (!paused && chMode(ch) === "draw") h += drawView(s.id, ch);
+      if (!paused) h += `<div class="row"><button class="btn ok" data-act="chOk">✓ Erraten</button><button class="btn bad" data-act="chNo">✗ Nicht geschafft</button></div>`;
+    } else if (!paused) {
+      h += `<div class="term" style="font-size:22px">${m.icon} ${esc(nameOf(actor))} ${m.verb}<br><span class="muted" style="font-size:16px">Team ${ch.turn} rät!</span></div>`;
+      if (chMode(ch) === "draw") h += drawView(s.id, ch);
     }
   }
   const log = ch.log || [];
@@ -846,7 +967,7 @@ function actHTML() {
   const s = { id, t, r, open, canPlay: open && !!t[me.id] && !r[me.id] && a.type !== "charade" && a.type !== "cah" };
   let h = `<h2>${G.icon} ${G.name}</h2><p class="muted small">gestartet von ${esc(nameOf(a.createdBy))} · ${ago(a.createdAt)} · ${open ? '<span class="pill live">läuft</span>' : '<span class="pill">beendet</span>'}</p>`;
   h += R[a.type](a, s);
-  if (a.type !== "charade" && a.type !== "cah" && open) {
+  if (!["charade", "cah", "question", "never"].includes(a.type) && open) {
     const pend = Object.keys(t).filter(p => !r[p] && players[p]).map(nameOf);
     if (pend.length) h += `<p class="muted small">⏳ Warten auf: ${pend.map(esc).join(", ")}</p>`;
   }
@@ -859,8 +980,8 @@ function actHTML() {
 function newGame(g) {
   const ids = Object.keys(players), others = ids.filter(p => p !== me.id);
   const s = { kind: "create", game: g, sel: new Set(ids) };
-  if (g === "question") { s.text = pick(QUESTIONS); s.sel = new Set([others.length ? pick(others) : me.id]); }
-  if (g === "quiz") s.sel = new Set([me.id]);
+  if (g === "question") s.text = pick(QUESTIONS);
+  if (g === "quiz") s.sel = new Set(isMod() ? ids : [me.id]);
   if (g === "likely") s.text = pick(LIKELY);
   if (g === "never") { s.adult = true; s.text = pick(neverPool(true)); }
   if (g === "estimate") s.item = pick(ESTIMATE);
@@ -880,10 +1001,13 @@ async function startGame() {
   [...(sheet.sel || [])].filter(p => players[p]).forEach(p => targets[p] = true);
   const base = { type: g, createdBy: me.id, createdAt: Date.now(), status: "open", targets };
   let extra = {};
-  if (g === "question") { const t = $("#cText").value.trim(); if (!t) return toast("Bitte eine Frage eingeben"); extra = { text: t }; }
+  if (g === "question") {
+    const t = $("#cText").value.trim(); if (!t) return toast("Bitte eine Frage eingeben");
+    const id = await startRandomQuestion(t); if (id) afterStart(id); return;
+  }
   if (g === "quiz") extra = { questions: makeQuiz() };
   if (g === "likely") extra = { text: sheet.text };
-  if (g === "never") { const t = $("#cText").value.trim().replace(/^ich hab noch nie\s*/i, "").replace(/[.!]+$/, ""); if (!t) return toast("Bitte einen Satz eingeben"); extra = { text: t }; }
+  if (g === "never") { Object.keys(targets).forEach(k => delete targets[k]); extra = { items: shuffle(neverPool(sheet.adult)).slice(0, NEVER_ROUND), idx: 0 }; }
   if (g === "estimate") extra = { text: sheet.item[0], answer: sheet.item[1], unit: sheet.item[2] };
   if (g === "cah") {
     const ids = shuffle(Object.keys(players));
@@ -897,24 +1021,45 @@ async function startGame() {
     if (ids.length < 2) return toast("Mindestens 2 Personen nötig");
     const half = Math.ceil(ids.length / 2);
     ids.forEach(p => targets[p] = true);
-    extra = { ch: { teams: { A: ids.slice(0, half), B: ids.slice(half) }, terms: shuffle(CHARADE).slice(0, 10), idx: 0, turn: "A", actorIdx: { A: 0, B: 0 }, scores: { A: 0, B: 0 }, turnStart: Date.now() } };
+    const st = S(), terms = shuffle(CHARADE).slice(0, 10);
+    const modes = terms.map(() => st.chMode === "mix" ? pick(Object.keys(CH_MODES)) : st.chMode);
+    extra = { ch: { teams: { A: ids.slice(0, half), B: ids.slice(half) }, terms, modes, dur: st.chDur, pause: st.chPause, idx: 0, turn: "A", actorIdx: { A: 0, B: 0 }, scores: { A: 0, B: 0 }, turnStart: Date.now() + st.chPause * 1000 } };
   }
-  if (!Object.keys(targets).length) return toast("Bitte mindestens eine Person auswählen");
+  if (g !== "never" && !Object.keys(targets).length) return toast("Bitte mindestens eine Person auswählen");
   const id = await DB.push("activities", { ...base, ...extra });
-  openAct(id);
+  afterStart(id);
+}
+function afterStart(id) { if (isMod()) { closeSheet(); modStage = id; render(); } else openAct(id); }
+// Zufällige Person wählen – wer seltener gefragt wurde, ist eher dran
+async function startRandomQuestion(text, by = me.id) {
+  const all = Object.keys(players), pool = all.filter(p => p !== by);
+  const cand = pool.length ? pool : all;
+  if (!cand.length) { toast("Noch keine Gäste angemeldet"); return null; }
+  const asked = {}; Object.values(activities).filter(a => a.type === "question").forEach(a => Object.keys(a.targets || {}).forEach(p => asked[p] = (asked[p] || 0) + 1));
+  const min = Math.min(...cand.map(p => asked[p] || 0));
+  const t = pick(cand.filter(p => (asked[p] || 0) === min));
+  return DB.push("activities", { type: "question", createdBy: by, createdAt: Date.now(), status: "open", targets: { [t]: true }, text: text || pick(QUESTIONS) });
 }
 
 const ACTIONS = {
-  role: (arg, el) => { loginRole = arg; el.parentNode.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === el)); $("#pinWrap").hidden = !(arg === "host" && HOST_PIN); },
+  role: (arg, el) => { loginRole = arg; document.querySelectorAll("[data-act=role]").forEach(c => c.classList.toggle("on", c === el)); $("#pinWrap").hidden = !(arg !== "guest" && HOST_PIN); $("#modHint").hidden = arg !== "moderator"; },
   join: async () => {
-    const name = $("#lName").value.trim();
+    const name = $("#lName").value.trim() || (loginRole === "moderator" ? "Moderator" : "");
     if (!name) return toast("Bitte gib deinen Namen ein");
-    if (loginRole === "host" && HOST_PIN && $("#lPin").value !== HOST_PIN) return toast("Falsche Gastgeber-PIN");
+    if (loginRole !== "guest" && HOST_PIN && $("#lPin").value !== HOST_PIN) return toast("Falsche Gastgeber-PIN");
     unlockAudio();
+    if (loginRole === "moderator") {
+      me = { id: "mod_" + newId(), name, role: "moderator" };
+      store.set(ME_KEY, JSON.stringify(me));
+      await DB.set(`moderators/${me.id}`, { name, seen: Date.now() });
+      if (DEMO) startBots();
+      modStartAudio(); render(); return;
+    }
     const ex = Object.entries(players).find(([, p]) => p.name.toLowerCase() === name.toLowerCase());
     const id = ex ? ex[0] : newId();
     me = { id, name, role: loginRole };
-    localStorage.setItem(ME_KEY, JSON.stringify(me));
+    store.set(ME_KEY, JSON.stringify(me));
+    if (DEMO) startBots();
     await DB.update(`players/${id}`, { name, role: loginRole, score: ex ? ex[1].score || 0 : 0, joinedAt: ex ? ex[1].joinedAt || Date.now() : Date.now() });
     toast(`Willkommen, ${name}! 🦃`);
     askNotifications();
@@ -931,7 +1076,9 @@ const ACTIONS = {
   selRand: () => { const o = Object.keys(players).filter(p => p !== me.id); sheet.sel = new Set([o.length ? pick(o) : me.id]); renderSheet(); },
   reroll,
   start: startGame,
-  answer: () => { const t = $("#ans-" + sheet.id).value.trim(); if (!t) return toast("Bitte eine Antwort eingeben"); respond(sheet.id, { text: t }); },
+  answered: () => { const a = activities[sheet.id]; const t = Object.keys(a?.targets || {})[0]; if (t) respond(sheet.id, { done: true }, t); },
+  neverNext: () => neverNext(sheet.id),
+  quickQ: async () => { const id = await startRandomQuestion(); if (id) afterStart(id); },
   bonus: async p => { await DB.set(`activities/${sheet.id}/responses/${p}/bonus`, true); await addScore(p, 1); toast(`🏆 +1 Punkt für ${nameOf(p)}`); },
   qa: i => { const st = quizState[sheet.id]; if (!st || st.fb !== null) return; st.fb = +i; st.answers.push(+i); renderSheet(); },
   qn: async () => {
@@ -953,43 +1100,426 @@ const ACTIONS = {
   cahForceVote: () => CAH.forceVote(),
   cahForceResult: () => CAH.forceResult(),
   cahNext: () => CAH.next(),
+  settings: () => openSheet({ kind: "settings" }),
+  setS: arg => {
+    const [k, v] = arg.split(":"), val = k === "chMode" ? v : v === "true" ? true : v === "false" ? false : +v;
+    const u = { [k]: val }; if (k === "autoQ" && val) u.autoQStart = Date.now();
+    DB.update("settings", u);
+  },
+  testVoice: () => { unlockSpeech(); unlockAudio(); announce("Hallo! So klinge ich heute Abend. Viel Spaß beim Friendsgiving!", "_test"); },
+  padClear: () => { const cv = document.querySelector("canvas.pad"); if (!cv) return; cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); DB.remove(`activities/${cv.dataset.id}/draw/${cv.dataset.idx}`); },
   reveal: () => { sheet.reveal = activities[sheet.id].ch.idx; renderSheet(); },
   chOk: () => chStep(true),
   chNo: () => chStep(false),
-  finish: () => { const a = activities[sheet.id]; a.type === "charade" ? finishCharade(sheet.id) : a.type === "cah" ? finishCah(sheet.id) : finalize(sheet.id); },
-  del: async () => { if (!confirm("Diese Runde wirklich löschen?")) return; const id = sheet.id; closeSheet(); await DB.remove("activities/" + id); },
-  kick: async p => { if (confirm(`${nameOf(p)} entfernen?`)) await DB.remove("players/" + p); },
-  resetScores: async () => { if (!confirm("Alle Punkte auf 0 setzen?")) return; const u = {}; Object.keys(players).forEach(p => u[p + "/score"] = 0); await DB.update("players", u); },
-  resetAll: async () => { if (!confirm("Alle Runden löschen und Punkte zurücksetzen?")) return; await DB.remove("activities"); ACTIONS.resetScoresNoConfirm(); },
+  finish: () => finishAct(sheet.id),
+  del: async () => { if (!ask("Diese Runde wirklich löschen?")) return; const id = sheet.id; closeSheet(); await DB.remove("activities/" + id); },
+  kick: async p => { if (ask(`${nameOf(p)} entfernen?`)) await DB.remove("players/" + p); },
+  resetScores: async () => { if (!ask("Alle Punkte auf 0 setzen?")) return; const u = {}; Object.keys(players).forEach(p => u[p + "/score"] = 0); await DB.update("players", u); },
+  resetAll: async () => { if (!ask("Alle Runden löschen und Punkte zurücksetzen?")) return; await DB.remove("activities"); ACTIONS.resetScoresNoConfirm(); },
   resetScoresNoConfirm: async () => { const u = {}; Object.keys(players).forEach(p => u[p + "/score"] = 0); await DB.update("players", u); },
   share: async () => {
     const url = location.href.split("#")[0];
     try { if (navigator.share) await navigator.share({ title: "Friendsgiving 🦃", text: "Mach mit bei unseren Friendsgiving-Spielen!", url }); else { await navigator.clipboard.writeText(url); toast("Link kopiert!"); } } catch {}
   },
-  logout: async () => { if (!confirm("Abmelden und von der Gästeliste entfernen?")) return; await DB.remove("players/" + me.id); }
+  logout: async () => { if (!ask("Abmelden und von der Gästeliste entfernen?")) return; await DB.remove("players/" + me.id); }
 };
 
+let speechUnlocked = false;
 document.addEventListener("click", e => {
   unlockAudio();
+  if (!speechUnlocked && isMod()) { speechUnlocked = true; unlockSpeech(); }
   const el = e.target.closest("[data-act]");
   if (el) { e.preventDefault(); ACTIONS[el.dataset.act]?.(el.dataset.arg, el, e); return; }
   if (e.target.id === "sheet") closeSheet();
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "lName") ACTIONS.join(); });
+let pauseFired = new Set(), timeUp = new Set();
 setInterval(() => {
   document.querySelectorAll("[data-deadline]").forEach(el => {
     const s = Math.ceil((+el.dataset.deadline - Date.now()) / 1000);
     el.textContent = s > 0 ? `⏱️ ${s}s` : "⏰ Zeit um!";
     el.style.color = s <= 10 ? "var(--bad)" : "";
+    if (s <= 0 && isMod() && !timeUp.has(el.dataset.deadline)) { timeUp.add(el.dataset.deadline); chime(); }
   });
+  let flip = false;
+  document.querySelectorAll("[data-until]").forEach(el => {
+    const s = Math.ceil((+el.dataset.until - Date.now()) / 1000);
+    el.textContent = s > 0 ? `⏸️ Timer startet in ${s} s` : "▶️ Los!";
+    if (s <= 0 && !pauseFired.has(el.dataset.until)) { pauseFired.add(el.dataset.until); flip = true; }
+  });
+  if (flip) { if (isMod()) { chime(); announce("Los geht's!", "_go"); } render(); renderSheet(); }
 }, 500);
+
+/* ---- Malen: Zeichenfläche (darstellende Person) und Live-Ansicht (alle anderen) ---- */
+function strokesOf(id, idx) { return activities[id]?.draw?.[idx] || {}; }
+function styleCtx(ctx) { ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#3b2416"; }
+function paintStroke(ctx, str, W, H) {
+  const pts = String(str).split(" ").map(p => p.split(",").map(Number)); if (!pts.length) return;
+  ctx.beginPath(); ctx.moveTo(pts[0][0] * W, pts[0][1] * H);
+  pts.forEach(([x, y]) => ctx.lineTo(x * W, y * H)); if (pts.length === 1) ctx.lineTo(pts[0][0] * W + .1, pts[0][1] * H);
+  ctx.stroke();
+}
+function paintDrawings(root) {
+  root.querySelectorAll("canvas.drawview").forEach(cv => {
+    const ctx = cv.getContext("2d"); ctx.clearRect(0, 0, cv.width, cv.height); styleCtx(ctx);
+    Object.values(strokesOf(cv.dataset.id, cv.dataset.idx)).forEach(st => paintStroke(ctx, st, cv.width, cv.height));
+  });
+}
+function initPads() {
+  document.querySelectorAll("canvas.pad:not([data-init])").forEach(cv => {
+    cv.dataset.init = 1;
+    const id = cv.dataset.id, idx = cv.dataset.idx, ctx = cv.getContext("2d"); styleCtx(ctx);
+    Object.values(strokesOf(id, idx)).forEach(st => paintStroke(ctx, st, cv.width, cv.height));
+    let cur = null, last = 0;
+    const pos = e => { const r = cv.getBoundingClientRect(); return [Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (e.clientY - r.top) / r.height))]; };
+    const push = () => { if (cur) DB.set(`activities/${id}/draw/${idx}/${cur.k}`, cur.pts.map(p => p[0].toFixed(3) + "," + p[1].toFixed(3)).join(" ")); };
+    cv.addEventListener("pointerdown", e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} cur = { k: newId(), pts: [pos(e)] }; });
+    cv.addEventListener("pointermove", e => {
+      if (!cur) return; const p = pos(e), q = cur.pts[cur.pts.length - 1];
+      ctx.beginPath(); ctx.moveTo(q[0] * cv.width, q[1] * cv.height); ctx.lineTo(p[0] * cv.width, p[1] * cv.height); ctx.stroke();
+      cur.pts.push(p); if (Date.now() - last > 250) { last = Date.now(); push(); }
+    });
+    const end = () => { if (cur) { push(); cur = null; } };
+    cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end);
+  });
+}
+
+/* ================= Automatische Zufallsfragen ================= */
+// Läuft auf jedem Gerät; eine Transaktion sorgt dafür, dass nur genau eines die Frage stellt.
+async function autoQuestionCheck() {
+  const st = S(); if (!me || !st.autoQ || !Object.keys(players).length) return;
+  const acts = Object.values(activities);
+  if (acts.some(a => a.status === "open")) return;              // nie während eines laufenden Spiels
+  const gap = st.autoQMin * 60000;
+  const lastAt = Math.max(st.autoQStart || 0, ...acts.map(a => a.doneAt || a.createdAt || 0));
+  if (Date.now() - lastAt < gap) return;
+  const r = await DB.tx("settings/lastAutoQ", v => !v || Date.now() - v >= gap * .9 ? Date.now() : undefined);
+  if (r.committed) startRandomQuestion(null, "auto");
+}
+setInterval(autoQuestionCheck, 15000);
+
+/* ================= Moderator-Modus ================= */
+let modStage = null, modSeen = null, modReady = false, modVoice = true;
+let speechStatus = "unknown";   // unknown | ok | blocked | missing
+const modQ = [], lastSay = {}; let modBusy = false;
+const modActive = () => Object.values(moderators).some(m => Date.now() - (m.seen || 0) < 120000);
+const listDe = arr => arr.length > 1 ? arr.slice(0, -1).join(", ") + " und " + arr[arr.length - 1] : (arr[0] || "");
+const fillText = (p, t) => p.includes("___") ? p.replace("___", t) : `${p} ${t}`;
+const unitWord = u => ({ m: "Meter", km: "Kilometer", min: "Minuten", s: "Sekunden", "°F": "Grad Fahrenheit" })[u] ?? (u || "");
+function chime() {
+  if (!actx) return;
+  try {
+    [[660, 0], [880, .16], [1320, .32]].forEach(([f, d]) => {
+      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + d;
+      o.type = "triangle"; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .5);
+      o.start(t); o.stop(t + .5);
+    });
+  } catch {}
+}
+// iOS/iPadOS und eingebettete Ansichten erlauben Sprache nur, wenn die erste Ausgabe
+// direkt in einem Fingertipp startet – daher dieser „Aufwärm“-Aufruf bei jedem relevanten Tipp.
+function setSpeech(st) { if (speechStatus === st) return; speechStatus = st; render(); renderSheet(); }
+function speechHint() {
+  if (speechStatus === "missing") return `<div class="warn">🔇 <b>Dieser Browser kann nicht vorlesen.</b> Öffne die App in Safari (iPad/iPhone) oder Chrome (Android/PC).</div>`;
+  if (speechStatus === "blocked") return `<div class="warn">🔇 <b>Die Sprachausgabe wird hier blockiert.</b> Das passiert z. B. in der eingebetteten Vorschau der Claude-App. Öffne die App direkt im Browser (Safari oder Chrome) und tippe auf „Moderation starten“. Lautstärke hoch, Stummschalter aus.</div>`;
+  return "";
+}
+function unlockSpeech() {
+  try { const ss = window.speechSynthesis; ss.cancel(); const u = new SpeechSynthesisUtterance(" "); u.volume = 0; u.lang = "de-DE"; ss.speak(u); ss.resume(); ss.getVoices(); } catch {}
+}
+let keepAlive = null;
+function speak(text, done) {
+  const fin = (() => { let f = false; return () => { if (!f) { f = true; clearInterval(keepAlive); done && done(); } }; })();
+  if (!("speechSynthesis" in window)) { setSpeech("missing"); setTimeout(fin, 400); return; }
+  if (!modVoice) { setTimeout(fin, 400); return; }
+  // Chrome bricht lange Texte nach ~15 s ab → Satz für Satz vorlesen
+  const parts = text.replace(/\p{Extended_Pictographic}|\uFE0F/gu, "").replace(/\s+/g, " ").split(/(?<=[.!?…])\s+/).filter(x => x.trim());
+  const v = speechSynthesis.getVoices().find(v => /^de/i.test(v.lang));
+  let i = 0;
+  const next = () => {
+    if (i >= parts.length) return fin();
+    const u = new SpeechSynthesisUtterance(parts[i++]); u.lang = "de-DE"; u.rate = 1; if (v) u.voice = v;
+    let ok = false; const go = () => { if (!ok) { ok = true; next(); } };
+    u.onstart = () => setSpeech("ok");
+    if (speechStatus !== "ok") setTimeout(() => { if (speechStatus !== "ok") setSpeech("blocked"); }, 4000);
+    u.onend = go; u.onerror = go; setTimeout(go, 2500 + u.text.length * 110);   // Sicherheitsnetz
+    try { speechSynthesis.speak(u); } catch { go(); }
+  };
+  clearInterval(keepAlive); keepAlive = setInterval(() => { try { speechSynthesis.resume(); } catch {} }, 5000);
+  next();
+}
+function announce(text, id) { lastSay[id] = text; modQ.push(text); if (!modBusy) nextAnnounce(); }
+function nextAnnounce() {
+  const t = modQ.shift(); if (!t) { modBusy = false; return; }
+  modBusy = true; chime(); setTimeout(() => speak(t, nextAnnounce), 900);
+}
+function modStartAudio() {
+  unlockAudio(); unlockSpeech(); modReady = true;
+  try { speechSynthesis.getVoices(); } catch {}
+  announce(`Hallo und willkommen zum Friendsgiving! Ich bin heute euer Moderator. ${Object.keys(players).length ? `Am Tisch sitzen ${listDe(Object.values(players).map(p => p.name))}.` : ""} Viel Spaß!`, "_hello");
+  render();
+}
+const stageKey = a => a.type === "never" ? `${a.status}:${a.idx || 0}` : a.type === "charade" ? (a.status === "done" ? "end" : `${a.ch?.idx}`) : a.type === "cah" ? (a.status === "done" || ["final", "end"].includes(a.cah?.phase) ? "end" : `${a.cah?.round}:${a.cah?.phase}`) : a.status;
+function modWatch() {
+  const init = modSeen === null; if (init) modSeen = {};
+  for (const [id, a] of Object.entries(activities).sort((x, y) => x[1].createdAt - y[1].createdAt)) {
+    const key = stageKey(a); if (modSeen[id] === key) continue;
+    const prev = modSeen[id]; modSeen[id] = key;
+    if (init) continue;
+    const text = announceText(a, prev === undefined);
+    if (text) { modStage = id; announce(text, id); }
+  }
+}
+function announceText(a, isNew) {
+  const N = nameOf, done = a.status === "done";
+  switch (a.type) {
+    case "question": {
+      const t = Object.keys(a.targets || {})[0];
+      if (isNew) return `Zufallsfrage! Die Wahl fällt auf ${N(t)}. ${N(t)}, deine Frage lautet: ${a.text}`;
+      if (done) return `Danke, ${N(t)}! Einen Applaus bitte!`;
+      return null;
+    }
+    case "quiz": {
+      const ps = Object.keys(a.targets || {}).map(N);
+      if (isNew) return `Quiz-Duell! ${listDe(ps)} ${ps.length > 1 ? "bekommen" : "bekommt"} jetzt fünf Fragen aufs Handy. Viel Erfolg!`;
+      if (done) return "Das Quiz-Ergebnis: " + Object.entries(a.responses || {}).sort((x, y) => y[1].score - x[1].score).map(([p, x]) => `${N(p)} ${x.score} von 5`).join(", ") + ".";
+      return null;
+    }
+    case "likely":
+      if (isNew) return `Wer würde eher ${a.text}? Stimmt jetzt auf euren Handys ab!`;
+      if (done) { const w = likelyWinners(a); return w.length ? `Die meisten Stimmen bekommt: ${listDe(w.map(N))}! Na, stimmt das? Erzähl mal!` : "Niemand hat abgestimmt."; }
+      return null;
+    case "estimate":
+      if (isNew) return `Schätzfrage! ${a.text} Tippt eure Schätzung ins Handy.`;
+      if (done) { const w = estimateWinners(a); return `Die richtige Antwort ist: ${fmt(a.answer)} ${unitWord(a.unit)}. ${w.length ? `Am nächsten dran: ${listDe(w.map(N))}. Drei Punkte!` : ""}`; }
+      return null;
+    case "never": {
+      const items = neverItems(a), i = a.idx || 0;
+      if (done) return "Das war's mit Ich hab noch nie. Danke für eure Ehrlichkeit!";
+      return `${isNew ? "Ich hab noch nie! Wer es schon gemacht hat, hebt die Hand und erzählt. Erster Satz: " : "Nächster Satz: "}Ich hab noch nie ${items[i]}.`;
+    }
+    case "charade": {
+      const ch = a.ch; if (!ch) return null; const act = chActor(a);
+      const verb = `${N(act)} ${CH_MODES[chMode(ch)].verb}`;
+      if (isNew) return `Scharade! ${ch.modes?.every(x => x === ch.modes[0]) ? `Heute wird ${CH_MODES[ch.modes[0]].name === "Malen" ? "gemalt" : CH_MODES[ch.modes[0]].name === "Beschreiben" ? "beschrieben" : "Pantomime gespielt"}. ` : "Die Darstellung wechselt zufällig. "}Team A: ${listDe(ch.teams.A.map(N))}. Team B: ${listDe(ch.teams.B.map(N))}. Team ${ch.turn} beginnt, ${verb}. Gleich startet der Timer!`;
+      const sa = ch.scores?.A || 0, sb = ch.scores?.B || 0, last = (ch.log || []).slice(-1)[0];
+      const lead = last ? (last.ok ? `Erraten! Der Begriff war: ${last.term}. Punkt für Team ${last.team}.` : `Leider nicht erraten. Der Begriff war: ${last.term}.`) : "";
+      if (done) return `${ch.idx >= ch.terms.length ? lead : ""} Die Scharade ist vorbei! ${sa === sb ? "Unentschieden" : `Team ${sa > sb ? "A" : "B"} gewinnt`}, ${sa} zu ${sb}.`;
+      return `${lead} Es steht ${sa} zu ${sb}. Gleich ist Team ${ch.turn} dran: ${verb}.`;
+    }
+    case "cah": {
+      const c = a.cah; if (!c) return null;
+      if (done || c.phase === "final" || c.phase === "end") { const sc = c.scores || {}, m = Math.max(0, ...Object.values(sc)), w = Object.keys(sc).filter(p => sc[p] === m && m > 0);
+        return w.length ? `Spielende! Die lustigste Person: ${listDe(w.map(N))} mit ${m} Rundensiegen!` : "Spielende!"; }
+      if (c.phase === "pick") return `${isNew ? "Cards against Humanity! " : ""}Runde ${c.round + 1}. Die schwarze Karte lautet: ${c.prompts[c.round].replace(/___/g, "Piep")} Wählt eure lustigste Karte!`;
+      if (c.phase === "vote") return "Alle Karten liegen! " + Object.values(c.subs || {}).sort((x, y) => x.localeCompare(y)).map((t, i) => `Antwort ${i + 1}: ${fillText(c.prompts[c.round], t)}`).join(" … ") + " … Und jetzt: abstimmen!";
+      if (c.phase === "result") { const r = c.history[c.history.length - 1]; return r.winners.length ? `Die Runde geht an ${listDe(r.winners.map(N))}, mit: ${fillText(r.prompt, r.subs[r.winners[0]])}` : "Keine Stimmen in dieser Runde."; }
+      return null;
+    }
+  }
+  return null;
+}
+function stageId() {
+  if (modStage && activities[modStage]) return modStage;
+  const l = Object.entries(activities).sort((x, y) => y[1].createdAt - x[1].createdAt);
+  return (l.find(([, a]) => a.status === "open") || l[0] || [null])[0];
+}
+function stageHTML() {
+  const id = stageId(), a = activities[id];
+  if (!a) return `<div class="center" style="padding:40px 0"><div style="font-size:72px">🦃</div><div class="big">Willkommen zum Friendsgiving!</div><p class="muted">Starte rechts das erste Spiel – ich lese alles vor.</p></div>`;
+  const G = GAMES[a.type], open = a.status === "open", r = a.responses || {}, t = Object.keys(a.targets || {});
+  const others = Object.entries(activities).filter(([k, x]) => k !== id && x.status === "open").sort((x, y) => y[1].createdAt - x[1].createdAt);
+  let h = others.length ? `<div class="chips" style="margin-bottom:12px"><span class="muted small" style="align-self:center">Weitere laufende Runden:</span>${others.map(([k, x]) => `<button class="chip" data-act="stage" data-arg="${k}">${GAMES[x.type]?.icon} ${GAMES[x.type]?.name}</button>`).join("")}</div>` : "";
+  h += `<div class="row" style="align-items:center"><div class="who">${G.icon} ${G.name}</div><div style="flex:0">${open ? '<span class="pill live">läuft</span>' : '<span class="pill">beendet</span>'}</div></div>`;
+  const prog = `<p class="who muted">${Object.keys(r).length} von ${t.length} ${a.type === "likely" ? "Stimmen" : "fertig"}</p>`;
+  const ctl = [];
+  switch (a.type) {
+    case "question": {
+      const p = t[0], x = r[p];
+      h += `<p class="who">🎯 Frage an <b>${esc(nameOf(p))}</b></p><div class="big">${esc(a.text)}</div>`;
+      h += x ? `<div class="prompt">✅ beantwortet</div>` : `<p class="who muted">🗣️ ${esc(nameOf(p))} antwortet laut …</p>`;
+      if (!x && open) ctl.push(`<button class="btn" data-act="stAnswered">✅ Frage ist beantwortet</button>`);
+      if (x && !x.bonus) ctl.push(`<button class="btn ghost" data-act="stBonus" data-arg="${p}">👏 Applaus-Punkt</button>`);
+      if (!open) ctl.push(`<button class="btn" data-act="quickQ">🎲 Nächste Zufallsfrage</button>`);
+      break;
+    }
+    case "quiz":
+      h += `<div class="big">5 Fragen aufs Handy – viel Erfolg!</div>` + t.map(p => `<div class="rank"><div style="flex:1" class="who">${esc(nameOf(p))}</div><div class="pts">${r[p] ? r[p].score + "/5" : "⏳"}</div></div>`).join("");
+      break;
+    case "likely": {
+      h += `<div class="big">Wer würde eher ${esc(a.text)}?</div>`;
+      if (open) h += prog; else {
+        const tl = likelyTally(a), tot = Object.values(tl).reduce((x, y) => x + y, 0) || 1, w = likelyWinners(a);
+        h += `<div class="huge center">👑 ${w.map(x => esc(nameOf(x))).join(" & ") || "–"}</div>` + Object.entries(tl).sort((x, y) => y[1] - x[1]).map(([p, n]) => `<div class="who">${esc(nameOf(p))} · ${n}<div class="bar"><i style="width:${n / tot * 100}%"></i></div></div>`).join("");
+      }
+      break;
+    }
+    case "estimate":
+      h += `<div class="big">${esc(a.text)}</div>`;
+      if (open) h += prog; else {
+        const w = estimateWinners(a);
+        h += `<div class="huge center">${fmt(a.answer)} ${esc(a.unit)}</div>` + Object.entries(r).sort((x, y) => Math.abs(x[1].value - a.answer) - Math.abs(y[1].value - a.answer)).map(([p, x]) => `<div class="rank"><div style="flex:1" class="who">${esc(nameOf(p))} ${w.includes(p) ? "🎯 +3" : ""}</div><div class="pts">${fmt(x.value)}</div></div>`).join("");
+      }
+      break;
+    case "never": {
+      const items = neverItems(a), i = Math.min(a.idx || 0, items.length - 1);
+      h += `<p class="who muted">Satz ${i + 1} von ${items.length}</p><div class="big">Ich hab noch nie ${esc(items[i])}.</div><p class="who">🙋 Hand hoch, wer's schon gemacht hat – und erzählen!</p>`;
+      if (open) ctl.push(`<button class="btn" data-act="stNeverNext">${i + 1 >= items.length ? "🏁 Fertig" : "▶️ Nächster Satz"}</button>`);
+      break;
+    }
+    case "charade": {
+      const ch = a.ch, act = chActor(a), done = !open || ch.idx >= ch.terms.length, sc = ch.scores || {};
+      const box = k => `<div class="team ${!done && ch.turn === k ? "active" : ""}"><b class="who">Team ${k}</b><div class="huge">${sc[k] || 0}</div><div class="who">${(ch.teams[k] || []).map(p => esc(nameOf(p)) + (p === act && !done ? " 🎭" : "")).join("<br>")}</div></div>`;
+      h += `<div class="teams">${box("A")}${box("B")}</div>`;
+      if (done) h += (ch.idx >= ch.terms.length ? chRevealHTML(ch, true) : "") + `<div class="huge center">${(sc.A || 0) === (sc.B || 0) ? "🤝 Unentschieden" : `🏆 Team ${(sc.A || 0) > (sc.B || 0) ? "A" : "B"}`}</div>`;
+      else if (chPaused(ch)) h += chPauseHTML(ch, act, true);
+      else {
+        const m = CH_MODES[chMode(ch)];
+        h += `<div class="timer huge" data-deadline="${chDeadline(ch)}"></div><div class="big center">${m.icon} ${esc(nameOf(act))} ${m.verb} – Team ${ch.turn} rät!</div>`;
+        if (chMode(ch) === "draw") h += drawView(id, ch, "big");
+        h += `<p class="center muted">Begriff ${ch.idx + 1} von ${ch.terms.length} · ${m.hint} · der Begriff steht nur auf ${esc(nameOf(act))}s Handy</p>`;
+        ctl.push(`<button class="btn ok" data-act="stChOk">✓ Erraten</button>`, `<button class="btn bad" data-act="stChNo">✗ Nicht geschafft</button>`);
+      }
+      break;
+    }
+    case "cah": {
+      const c = a.cah, P = cahActive(c), subs = c.subs || {}, votes = c.votes || {};
+      if (!open || c.phase === "final" || c.phase === "end") {
+        const sc = c.scores || {};
+        h += `<div class="big">🏆 Endstand</div>` + P.slice().sort((x, y) => (sc[y] || 0) - (sc[x] || 0)).map(p => `<div class="rank"><div style="flex:1" class="who">${esc(nameOf(p))}</div><div class="pts">${sc[p] || 0}</div></div>`).join("");
+        break;
+      }
+      h += `<p class="who muted">Runde ${c.round + 1} von ${c.prompts.length}</p>`;
+      if (c.phase === "pick") {
+        h += blackCard(c.prompts[c.round]) + `<p class="who">${Object.keys(subs).length} von ${P.length} Karten liegen</p>`;
+        if (Object.keys(subs).length >= 2 && Object.keys(subs).length < P.length) ctl.push(`<button class="btn ghost" data-act="stCahVote">Nicht warten – abstimmen</button>`);
+      }
+      if (c.phase === "vote") {
+        h += Object.values(subs).sort((x, y) => x.localeCompare(y)).map((t, i) => `<div class="wcard"><b>${i + 1}.</b> ${fillCard(c.prompts[c.round], t)}</div>`).join("") + `<p class="who">${Object.keys(votes).length} von ${P.length} haben abgestimmt</p>`;
+        if (Object.keys(votes).length) ctl.push(`<button class="btn ghost" data-act="stCahResult">Abstimmung beenden</button>`);
+      }
+      if (c.phase === "result") {
+        const rr = c.history[c.history.length - 1];
+        h += `<div class="huge center">🏆 ${rr.winners.map(p => esc(nameOf(p))).join(" & ") || "–"}</div>` + rr.winners.map(w => `<div class="wcard picked">${fillCard(rr.prompt, rr.subs[w])}</div>`).join("");
+        ctl.push(`<button class="btn" data-act="stCahNext">${c.round + 1 >= c.prompts.length ? "🏁 Zum Endstand" : "▶️ Nächste Runde"}</button>`);
+      }
+      break;
+    }
+  }
+  if (lastSay[id]) ctl.unshift(`<button class="btn ghost" data-act="replay">🔁 Nochmal vorlesen</button>`);
+  if (open) ctl.push(`<button class="btn ghost" data-act="stFinish">Runde beenden</button>`);
+  return h + (ctl.length ? `<div class="ctlbar">${ctl.join("")}</div>` : "");
+}
+function modHTML() {
+  const np = Object.keys(players).length;
+  const list = Object.entries(activities).sort((x, y) => y[1].createdAt - x[1].createdAt).slice(0, 8);
+  const ranking = Object.entries(players).sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
+  return `<header class="top"><div class="brand">📺 Friendsgiving · Moderation</div>
+    <div class="row tight"><span class="badge">👥 ${np}</span>${DB.mode === "local" ? '<span class="badge">Demo</span>' : ""}
+    <button class="mini" data-act="voice">${modVoice ? "🔊 Vorlesen an" : "🔇 Vorlesen aus"}</button></div></header>
+    ${DEMO ? modeWarn() : ""}
+    ${speechHint()}
+    ${!modReady ? `<button class="btn" style="font-size:20px;padding:20px" data-act="modStart">▶️ Moderation starten (Ton & Vorlesen aktivieren)</button>` : ""}
+    <div class="modgrid">
+      <div class="stage">${stageHTML()}</div>
+      <aside>
+        <button class="btn" style="font-size:19px;padding:18px;margin-top:0" data-act="quickQ">🎲 Zufallsfrage stellen</button>
+        <h2>Spiel starten</h2>
+        <div class="grid">${Object.entries(GAMES).filter(([k]) => k !== "question").map(([k, g]) => `<button class="game" data-act="new" data-arg="${k}"><div class="ic">${g.icon}</div><b>${g.name}</b><small class="dur">⏱️ ca. ${estMin(k, np, defaultK(k, np) === 1 && k === "quiz" ? np : defaultK(k, np))} Min.</small></button>`).join("")}</div>
+        <h2>🏆 Rangliste</h2>
+        ${ranking.map(([, p], i) => `<div class="rank"><div class="pos">${["🥇", "🥈", "🥉"][i] || i + 1 + "."}</div><div style="flex:1"><b>${esc(p.name)}</b></div><div class="pts">${p.score || 0}</div></div>`).join("") || '<p class="muted">Noch keine Gäste.</p>'}
+        <h2>Verlauf</h2>
+        ${list.map(([id, a]) => `<div class="item" data-act="stage" data-arg="${id}"><div class="ic">${GAMES[a.type]?.icon || ""}</div><div class="grow"><b>${GAMES[a.type]?.name || ""}</b><div class="muted small">${ago(a.createdAt)}</div></div>${a.status === "open" ? '<span class="pill live">läuft</span>' : ""}</div>`).join("") || '<p class="muted">Noch keine Runden.</p>'}
+        <button class="btn ghost" data-act="settings">⚙️ Einstellungen für den Abend</button>
+        <button class="btn ghost" data-act="modLogout">Moderator-Gerät abmelden</button>
+      </aside>
+    </div>`;
+}
+Object.assign(ACTIONS, {
+  modStart: modStartAudio,
+  voice: () => { modVoice = !modVoice; if (!modVoice) try { speechSynthesis.cancel(); } catch {} render(); },
+  replay: () => { const id = stageId(); if (lastSay[id]) { unlockSpeech(); modQ.length = 0; modBusy = false; announce(lastSay[id], id); } },
+  stage: id => { modStage = id; render(); },
+  stAnswered: () => { const id = stageId(), t = Object.keys(activities[id]?.targets || {})[0]; if (t) respond(id, { done: true }, t); },
+  stNeverNext: () => neverNext(stageId()),
+  stBonus: async p => { await DB.set(`activities/${stageId()}/responses/${p}/bonus`, true); await addScore(p, 1); announce(`Ein Applaus-Punkt für ${nameOf(p)}!`, "_bonus"); },
+  stChOk: () => chStep(true, stageId()),
+  stChNo: () => chStep(false, stageId()),
+  stCahVote: () => CAH.forceVote(stageId()),
+  stCahResult: () => CAH.forceResult(stageId()),
+  stCahNext: () => CAH.next(stageId()),
+  stFinish: () => finishAct(stageId()),
+  modLogout: async () => { await DB.remove(`moderators/${me.id}`); store.del(ME_KEY); me = null; modReady = false; $("#app").innerHTML = ""; render(); }
+});
+
+/* ================= Prototyp: simulierte Gäste ================= */
+const BOTS = [{ id: "bot_tom", name: "Tom" }, { id: "bot_mia", name: "Mia" }, { id: "bot_jonas", name: "Jonas" }];
+const BOT_ANSWERS = ["Ganz klar: Omas Kartoffelsalat. 🥔", "Darüber rede ich erst nach dem dritten Glas Wein. 🍷", "Puh … meine Steuererklärung von 2019.",
+  "Ehrlich? Dass ich heute hier mit euch sitze. 🥹", "Kein Kommentar – mein Anwalt hat abgeraten.", "Eine Reise nach Island, ganz spontan!",
+  "Dass mein Sauerteig dieses Jahr überlebt hat.", "Ich sag nur: Karaoke-Abend im Mai. Mehr nicht.", "Mehr Schlaf. Und mehr Kuchen. In der Reihenfolge."];
+const isBot = p => p.startsWith("bot_");
+const botScheduled = new Set();
+const later = (key, ms, fn) => { if (botScheduled.has(key)) return; botScheduled.add(key); setTimeout(fn, ms); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+function startBots() {
+  const u = {};
+  BOTS.forEach(b => { if (!players[b.id]) u[b.id] = { name: b.name, role: "guest", score: 0, joinedAt: Date.now() }; });
+  if (Object.keys(u).length) DB.update("players", u);
+  // Ein Gast startet auch selbst mal eine Runde – so siehst du die Benachrichtigungen
+  setTimeout(() => botStart("bot_tom", "likely"), 45000);
+}
+function botStart(bot, type) {
+  if (!me || Object.values(activities).some(a => a.status === "open")) return;   // nie mitten in ein Spiel
+  const base = { type, createdBy: bot, createdAt: Date.now(), status: "open", targets: {} };
+  if (type === "question") return startRandomQuestion(null, bot);
+  if (type === "likely") { Object.keys(players).forEach(p => base.targets[p] = true); base.text = pick(LIKELY); }
+  DB.push("activities", base);
+}
+function botTick() {
+  if (!DEMO || !me) return;
+  for (const [id, a] of Object.entries(activities)) {
+    if (a.status !== "open") continue;
+    for (const { id: b } of BOTS) {
+      if (!players[b]) continue;
+      if (a.type === "charade") {
+        if (chActor(a) === b) later(`${id}:ch:${a.ch.idx}`, Math.max(0, a.ch.turnStart - Date.now()) + rnd(4000, 7000), () => chStep(Math.random() < .7, id));
+        continue;
+      }
+      if (a.type === "cah") {
+        const c = a.cah; if (!c.players.includes(b)) continue;
+        if (c.phase === "pick" && !c.subs?.[b]) later(`${id}:${b}:p${c.round}`, rnd(2000, 6000), () => CAH.play(Math.floor(Math.random() * (c.hands[b]?.length || 1)), b, id));
+        if (c.phase === "vote" && !c.votes?.[b]) later(`${id}:${b}:v${c.round}`, rnd(3000, 7000), () => {
+          const opts = Object.keys(activities[id]?.cah?.subs || {}).filter(p => p !== b);
+          if (opts.length) CAH.vote(pick(opts), b, id);
+        });
+        continue;
+      }
+      if (!a.targets?.[b] || a.responses?.[b]) continue;
+      later(`${id}:${b}`, rnd(2500, 8000), async () => {
+        const x = activities[id]; if (!x || x.status !== "open") return;
+        let d;
+        if (x.type === "question") d = { done: true };
+        if (x.type === "likely") d = { vote: pick(Object.keys(players)) };
+        if (x.type === "estimate") d = { value: Math.round(x.answer * rnd(.6, 1.4)) };
+        if (x.type === "quiz") {
+          const answers = x.questions.map(q => Math.random() < .6 ? q.c : (q.c + 1) % q.o.length);
+          d = { answers, score: answers.filter((v, i) => v === x.questions[i].c).length };
+          await addScore(b, d.score);
+        }
+        if (d) respond(id, d, b);
+      });
+    }
+  }
+}
 
 /* ================= Start ================= */
 (async () => {
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => swReg = r).catch(() => {});
+  if (!DEMO && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r => swReg = r).catch(() => {});
   await initDB();
-  const saved = JSON.parse(localStorage.getItem(ME_KEY) || "null");
-  if (saved) {
+  const saved = JSON.parse(store.get(ME_KEY) || "null");
+  if (saved && saved.role === "moderator") { me = saved; DB.set(`moderators/${me.id}`, { name: me.name, seen: Date.now() }); }
+  else if (saved) {
     me = saved;
     await DB.update(`players/${me.id}`, { name: me.name, role: me.role });
     // Falls der Eintrag neu angelegt wurde (z.B. nach Reset), Score initialisieren
@@ -999,11 +1529,14 @@ setInterval(() => {
     players = v || {};
     if (me) {
       if (players[me.id]) wasPresent = true;
-      else if (wasPresent) { me = null; wasPresent = false; localStorage.removeItem(ME_KEY); closeSheet(); toast("Du bist nicht mehr angemeldet."); }
+      else if (wasPresent) { me = null; wasPresent = false; store.del(ME_KEY); closeSheet(); toast("Du bist nicht mehr angemeldet."); }
     }
     render(); renderSheet();
   });
-  DB.on("activities", v => { activities = v || {}; handleNotifications(); render(); renderSheet(); });
+  DB.on("moderators", v => { moderators = v || {}; render(); });
+  DB.on("settings", v => { settings = v || {}; render(); renderSheet(); });
+  DB.on("activities", v => { activities = v || {}; if (isMod()) modWatch(); else handleNotifications(); render(); renderSheet(); botTick(); });
+  setInterval(() => { if (isMod()) DB.update(`moderators/${me.id}`, { seen: Date.now() }); }, 30000);
   render();
 })();
 </script>

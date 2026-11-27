@@ -6,17 +6,31 @@ Eine Web-App für euren Friendsgiving-Abend. Gäste melden sich mit Namen an (Ga
 
 | Spiel | Ablauf | Punkte |
 |---|---|---|
-| ❓ Random-Frage | Eine zufällige (änderbare) Frage geht an eine, mehrere oder alle Personen | Gastgeber kann +1 für die beste Antwort vergeben |
+| ❓ Zufallsfrage | Die App lost eine Person aus (wer schon dran war, seltener) und stellt ihr eine Frage. Geantwortet wird **laut**, am Handy nur „beantwortet“ tippen | Gastgeber/Moderator kann +1 Applaus-Punkt vergeben |
 | 🧠 Quiz-Duell | 5 Fragen aus 5 verschiedenen Kategorien, allein oder gegeneinander | 1 pro richtige Antwort |
-| 🎭 Scharade | 2 zufällige Teams, 10 Begriffe, 60 s Timer, reihum darstellen | 1 pro erratenem Begriff für jedes Teammitglied |
+| 🎭 Scharade | 2 zufällige Teams, 10 Begriffe. Darstellung laut Abend-Einstellung: Pantomime, Beschreiben, Malen (live auf dem Handy) oder gemischt. Nach jedem Begriff kurze Auflösung + Pause, dann startet der Timer | 1 pro erratenem Begriff für jedes Teammitglied |
 | 👉 Wer würde eher…? | Alle stimmen ab, wer am ehesten … würde | – (nur Spaß) |
 | 📏 Schätzfrage | Zahl schätzen, Auflösung wenn alle geantwortet haben | 3 für die beste Schätzung |
-| 🙋 Ich hab noch nie… | Vorgegebener (änderbarer) Satz, optional mit Ü18-Sätzen; ehrlich antworten | – (nur Spaß) |
+| 🙋 Ich hab noch nie… | 8 Sätze nacheinander (optional Ü18). Wer es schon gemacht hat, hebt die Hand und erzählt – keine Eingabe am Handy | – (nur Spaß) |
 | 🃏 Cards against Humanity | 5 Runden, jede Person hat 5 Karten auf dem Handy, legt die lustigste Antwort in die Lücke; alle stimmen anonym ab; nach jeder Runde eine neue Karte | +1 pro Rundensieg |
 
 Bei jedem Spiel zeigt die App eine **geschätzte Dauer**, berechnet aus der Zahl der angemeldeten bzw. ausgewählten Personen (z. B. Cards against Humanity ≈ 1 + 5 × (2 + 0,25 × Personen) Minuten).
 
 Gastgeber können Runden beenden oder löschen, Gäste entfernen und Punkte zurücksetzen.
+
+## 📺 Moderator-Gerät
+Ein Tablet (oder Laptop/Fernseher) wird beim Login als **„Moderator-Gerät“** angemeldet. Es spielt nicht mit, sondern:
+- zeigt das aktuelle Spiel groß an (Bühne) und startet Spiele,
+- spielt bei allem Neuen einen **Signalton** und **liest Fragen, Antworten und Ergebnisse vor** (nur dieses Gerät liest vor),
+- steuert Scharade, „Ich hab noch nie“ und Cards against Humanity.
+
+Nach dem Anmelden einmal auf **„Moderation starten“** tippen – Browser erlauben Ton und Sprache erst nach einem Fingertipp. Am besten in Safari (iPad) oder Chrome (Android) öffnen, Lautstärke hoch, Stummschalter aus. Falls die Sprachausgabe blockiert ist, zeigt die App einen Hinweis.
+
+## ⚙️ Einstellungen für den Abend
+Gastgeber und Moderator legen hier fest: Darstellungsart, Zeit pro Begriff und Pause bei der Scharade sowie ob und wie oft **automatisch Zufallsfragen** kommen. Zufallsfragen kommen nie, während ein Spiel läuft.
+
+## 🧪 Demo-Modus
+Mit `?demo` am Ende der Adresse (z. B. `https://majagillian.github.io/GamesWithFriends/?demo`) spielen drei simulierte Gäste mit. Nichts wird gespeichert.
 
 ---
 
