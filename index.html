@@ -109,6 +109,7 @@ canvas.drawview.big{max-height:52vh;width:auto;max-width:100%;margin:10px auto}
 .qrbox svg{display:block;width:220px;height:220px}.qrwrap.big .qrbox svg{width:min(320px,70vw);height:min(320px,70vw)}
 .steps{padding-left:20px;line-height:1.5}.steps li{margin:6px 0}
 pre{background:rgba(255,255,255,.12);padding:8px 10px;border-radius:8px;overflow-x:auto;font-size:12px;margin:6px 0}
+.newround{background:var(--soft);color:var(--cink);border-radius:12px;padding:8px 12px;margin:8px 0;text-align:center}
 .hero{text-align:center;margin-top:30px}
 .hero .logo{width:min(260px,70vw);height:auto;filter:drop-shadow(0 8px 18px rgba(10,0,30,.45))}
 .stage .hero .logo{width:min(300px,60%)}
@@ -165,47 +166,54 @@ const QUESTIONS = [
 // [Frage, richtige Antwort, falsch, falsch, falsch]
 const QUIZ = {
  "🍽️ Thanksgiving":[
-  ["In welchem Monat feiert Kanada Thanksgiving?","Oktober","November","September","Dezember"],
-  ["Welcher US-Präsident machte Thanksgiving 1863 zum nationalen Feiertag?","Abraham Lincoln","George Washington","Thomas Jefferson","Ulysses S. Grant"],
-  ["Wann ist Thanksgiving in den USA?","Am 4. Donnerstag im November","Am letzten Freitag im November","Am 1. Montag im November","Immer am 25. November"],
-  ["Wie hieß das Schiff der Pilgerväter?","Mayflower","Santa Maria","Endeavour","Victoria"],
-  ["Welche Beere wird traditionell als Sauce zum Truthahn gereicht?","Cranberry","Heidelbeere","Johannisbeere","Himbeere"]],
+  ["In welchem heutigen US-Bundesstaat gingen die Pilgerväter 1620 an Land?","Massachusetts","Virginia","Maine","New York"],
+  ["Welcher US-Präsident verlegte Thanksgiving 1939 eine Woche nach vorn, um die Weihnachtseinkaufszeit zu verlängern?","Franklin D. Roosevelt","Herbert Hoover","Harry S. Truman","Woodrow Wilson"],
+  ["Wie hieß der Anführer der Wampanoag, der 1621 mit den Pilgern feierte?","Massasoit","Squanto","Pocahontas","Sitting Bull"],
+  ["Seit welchem Jahr ist Thanksgiving per Bundesgesetz auf den vierten Donnerstag im November festgelegt?","1941","1863","1789","1920"],
+  ["Welche Schriftstellerin kämpfte jahrzehntelang dafür, Thanksgiving zum nationalen Feiertag zu machen?","Sarah Josepha Hale","Harriet Beecher Stowe","Louisa May Alcott","Emily Dickinson"],
+  ["Seit welchem Jahr veranstaltet das Kaufhaus Macy's seine Thanksgiving-Parade in New York?","1924","1945","1901","1963"]],
  "🌍 Geografie":[
-  ["Was ist die Hauptstadt von Australien?","Canberra","Sydney","Melbourne","Perth"],
-  ["Welcher ist der längste Fluss Europas?","Wolga","Donau","Rhein","Dnepr"],
-  ["In welchem Land liegt Machu Picchu?","Peru","Bolivien","Chile","Mexiko"],
-  ["Welches Land hat die meisten Einwohner?","Indien","China","USA","Indonesien"],
-  ["Welcher ist der höchste Berg Deutschlands?","Zugspitze","Watzmann","Feldberg","Brocken"]],
+  ["Welches Land hat – Überseegebiete mitgezählt – die meisten Zeitzonen?","Frankreich","Russland","USA","Vereinigtes Königreich"],
+  ["Welcher ist der tiefste See der Erde?","Baikalsee","Tanganjikasee","Kaspisches Meer","Lago Maggiore"],
+  ["Durch wie viele Länder fließt die Donau?","10","6","8","12"],
+  ["Welches ist das flächenmäßig größte Land Afrikas?","Algerien","Sudan","Demokratische Republik Kongo","Libyen"],
+  ["Wie heißt die Hauptstadt von Myanmar?","Naypyidaw","Yangon","Mandalay","Bago"],
+  ["Welche Meerenge trennt Asien von Nordamerika?","Beringstraße","Straße von Malakka","Davisstraße","Magellanstraße"]],
  "📜 Geschichte":[
-  ["In welchem Jahr fiel die Berliner Mauer?","1989","1991","1987","1990"],
-  ["Wer betrat als erster Mensch den Mond?","Neil Armstrong","Buzz Aldrin","Juri Gagarin","Michael Collins"],
-  ["Wer war die erste Frau im Amt des deutschen Bundeskanzlers?","Angela Merkel","Ursula von der Leyen","Annegret Kramp-Karrenbauer","Hannelore Kraft"],
-  ["Welcher Pharao ließ die größte Pyramide von Gizeh bauen?","Cheops","Tutanchamun","Ramses II.","Echnaton"],
-  ["In welchem Jahr endete der Zweite Weltkrieg in Europa?","1945","1944","1946","1939"]],
+  ["In welchem Jahr wurde in England die Magna Carta besiegelt?","1215","1066","1348","1492"],
+  ["Wer war der erste Bundespräsident der Bundesrepublik Deutschland?","Theodor Heuss","Heinrich Lübke","Konrad Adenauer","Walter Scheel"],
+  ["Welcher Friedensschluss beendete 1648 den Dreißigjährigen Krieg?","Westfälischer Friede","Friede von Versailles","Augsburger Religionsfriede","Wiener Kongress"],
+  ["In welcher Stadt wurden 1957 die Verträge zur Gründung der Europäischen Wirtschaftsgemeinschaft unterzeichnet?","Rom","Paris","Brüssel","Maastricht"],
+  ["Welcher römische Kaiser regierte zur Zeit von Christi Geburt?","Augustus","Nero","Caligula","Tiberius"],
+  ["In welchem Jahr sank die Titanic?","1912","1905","1915","1921"]],
  "🔬 Wissenschaft":[
-  ["Was ist das chemische Symbol für Gold?","Au","Ag","Go","Gd"],
-  ["Welcher Planet ist der Sonne am nächsten?","Merkur","Venus","Mars","Erde"],
-  ["Wie viele Beine hat eine Spinne?","8","6","10","12"],
-  ["Was misst man in Hertz?","Frequenz","Lautstärke","Spannung","Druck"],
-  ["Was ist das größte Organ des Menschen?","Haut","Leber","Lunge","Darm"]],
- "🍽️ Essen & Trinken":[
-  ["Aus welchem Land stammt Guacamole?","Mexiko","Spanien","Brasilien","Kuba"],
-  ["Was ist die Hauptzutat von Hummus?","Kichererbsen","Linsen","Bohnen","Erbsen"],
-  ["Welches Gewürz gilt als das teuerste der Welt?","Safran","Vanille","Kardamom","Zimt"],
-  ["Aus welcher Pflanze wird Tequila hergestellt?","Agave","Kaktus","Zuckerrohr","Mais"],
-  ["Welche Nüsse gehören klassisch in Pesto Genovese?","Pinienkerne","Walnüsse","Mandeln","Cashews"]],
+  ["Welches chemische Element hat das Symbol W?","Wolfram","Wasserstoff","Wismut","Vanadium"],
+  ["Welches Organ produziert das Hormon Insulin?","Bauchspeicheldrüse","Leber","Schilddrüse","Nebenniere"],
+  ["Wie schnell ist Licht im Vakuum ungefähr?","300.000 km pro Sekunde","30.000 km pro Sekunde","3 Millionen km pro Sekunde","1.000 km pro Sekunde"],
+  ["Welches Gas macht den größten Anteil der Erdatmosphäre aus?","Stickstoff","Sauerstoff","Kohlendioxid","Argon"],
+  ["In welcher Einheit wird die elektrische Kapazität gemessen?","Farad","Henry","Tesla","Ohm"],
+  ["Wie viele Chromosomen hat eine normale menschliche Körperzelle?","46","23","44","48"]],
+ "🍷 Essen & Trinken":[
+  ["Aus welcher Rebsorte wird ein klassischer Barolo gekeltert?","Nebbiolo","Sangiovese","Barbera","Montepulciano"],
+  ["Welches Land ist der größte Kaffeeproduzent der Welt?","Brasilien","Kolumbien","Äthiopien","Vietnam"],
+  ["Was bezeichnet der japanische Begriff „Umami“?","Eine Grundgeschmacksrichtung","Eine Schneidetechnik","Eine Pilzsorte","Eine Fischsoße"],
+  ["Aus welchem Land stammt der Schafskäse Manchego?","Spanien","Italien","Griechenland","Portugal"],
+  ["Woraus wird Tahini hergestellt?","Sesam","Kichererbsen","Erdnüssen","Sonnenblumenkernen"],
+  ["Wie heißt der Pilz, der als „Edelfäule“ Süßweine wie Sauternes möglich macht?","Botrytis cinerea","Penicillium roqueforti","Saccharomyces cerevisiae","Aspergillus niger"]],
  "🎬 Film & Musik":[
-  ["Wer komponierte die „Mondscheinsonate“?","Beethoven","Mozart","Bach","Chopin"],
-  ["Welche Band veröffentlichte „Bohemian Rhapsody“?","Queen","The Beatles","ABBA","Led Zeppelin"],
-  ["Welcher Film gewann 1998 elf Oscars?","Titanic","Forrest Gump","Der Pate","Gladiator"],
-  ["Wie viele Saiten hat eine normale Gitarre?","6","4","5","7"],
-  ["Aus welchem Land kommt die Band ABBA?","Schweden","Norwegen","Dänemark","Finnland"]],
+  ["Wer komponierte „Die vier Jahreszeiten“?","Antonio Vivaldi","Johann Sebastian Bach","Georg Friedrich Händel","Joseph Haydn"],
+  ["Welche dieser Opern stammt NICHT von Mozart?","Fidelio","Die Zauberflöte","Don Giovanni","Così fan tutte"],
+  ["Wie viele Sinfonien hat Beethoven vollendet?","9","7","11","5"],
+  ["Welcher Film gewann als erster nicht-englischsprachiger Film den Oscar als bester Film?","Parasite","Das Leben ist schön","Roma","Tiger and Dragon"],
+  ["In welcher Stadt spielt die Serie „Breaking Bad“?","Albuquerque","Phoenix","El Paso","Las Vegas"],
+  ["Wer führte Regie bei „Pulp Fiction“?","Quentin Tarantino","Martin Scorsese","David Fincher","Guy Ritchie"]],
  "⚽ Sport":[
-  ["Wie viele Spieler einer Fußballmannschaft stehen auf dem Feld?","11","10","12","9"],
-  ["In welcher Sportart gibt es einen Touchdown?","American Football","Rugby","Baseball","Eishockey"],
-  ["Wo fanden die Olympischen Sommerspiele 2024 statt?","Paris","Los Angeles","Tokio","London"],
-  ["Wie lang ist ein Marathon?","42,195 km","40 km","42,5 km","45 km"],
-  ["Wie viele Ringe hat das olympische Symbol?","5","4","6","7"]]
+  ["Wie viele Spieler einer Rugby-Union-Mannschaft stehen gleichzeitig auf dem Feld?","15","11","13","12"],
+  ["In welcher Stadt fanden 1896 die ersten Olympischen Spiele der Neuzeit statt?","Athen","Paris","London","Olympia"],
+  ["Welches Land hat die meisten Fußball-Weltmeistertitel gewonnen?","Brasilien","Deutschland","Italien","Argentinien"],
+  ["Wie viele Punkte bringt ein Touchdown im American Football – ohne Zusatzpunkt?","6","7","3","5"],
+  ["Aus welcher Sportart stammt der Begriff „Hattrick“ ursprünglich?","Cricket","Fußball","Eishockey","Pferderennen"],
+  ["Wie lang ist ein Tennisplatz?","23,77 m","25 m","21,5 m","27,43 m"]]
 };
 const CHARADE = ["Truthahn tranchieren","Kürbiskuchen backen","Zahnarzt","Astronaut","Tango tanzen","Fahrrad fahren","Selfie machen","Zauberer",
  "Pinguin","Feuerwehr","Bügeln","Yoga","Titanic","Superheld","Bowling","Zombie","Pizzabäcker","Dirigent","Schlittschuhlaufen","Gewitter",
@@ -354,6 +362,79 @@ const ESTIMATE = [
  ["Wie viele Länder sind Mitglied der EU?",27,""],["Wie lang ist der Rhein ungefähr?",1230,"km"],["Wie viele Sekunden hat ein Tag?",86400,"s"],
  ["In welchem Jahr wurde der Grundstein des Kölner Doms gelegt?",1248,""]
 ];
+
+
+/* ================= Spicyness =================
+   1 = Entspannt (familienfreundlich), 2 = Frech (Alkohol, Politik, Dating-Pannen), 3 = Spicy (Ü18, aber nicht derb).
+   Bestehende Inhalte werden per Schlagwort eingestuft, Ausnahmen stehen in SPICE_FIX; dazu Zusatzinhalte je Stufe. */
+const SPICE = {
+  1: { icon: "😇", name: "Entspannt", desc: "Familienfreundlich – nichts, was irgendwem unangenehm sein könnte." },
+  2: { icon: "😏", name: "Frech", desc: "Etwas frecher: Alkohol, Politik, Dating-Pannen – aber nichts Schlüpfriges." },
+  3: { icon: "🌶️", name: "Spicy", desc: "Ü18: Flirts, Dates und Zweideutiges – frech, aber nicht derb." }
+};
+const SPICE3 = /sex|kondom|safeword|swinger|gleitgel|fessel|handschell|erotik|dreier|dessous|blaue[nr]? pille|spielzeug mit bluetooth|spiegeldecke|knarrend|vorspiel|walk of shame|ersten mal|fetisch|kalten händen|dünne wände|nebenzimmer|tinder|flirt|nackt|one-night|knutsch|geküsst|küss|morgen danach|freizügig|strip|unterm kopfkissen|schlafzimmer|beckenboden|liebesleben|knutschfleck|ex wieder|gedatet|im freien|handy meines partners|anziehend|anmache|freifahrtschein/i;
+const SPICE2 = /partei|wahl|bundestag|koalition|kanzler|politik|lobby|steuer|finanzamt|klima|talkshow|rente|untersuchungsausschuss|plagiat|konservativ|liberal|grün|linke|sozialdemokrat|abgeordnet|\bdiäten|masken|heizungsgesetz|schuldenbremse|wodka|schnaps|betrunken|rotwein|wein|kater\b|kater,|verkatert|therapeut|\bex\b|kirche|pfarrer|botox|blähungen|fußpilz|grabstein|blutwerte|browserverlauf|krypto|date|bewerbungsgespräch|gelogen|lüge|chef|vermieter|miete|schwiegermutter|ministerium|minister|regierung|gipfel|sondervermögen|gender|bürgermeister|elternabend|shitstorm|mallorca|bürokratie|antrag|doktorarbeit|stempel|föderal|böller|patriotismus|überstunden|betriebsrat|gehalt|gelästert|absichtlich|bereue|scheidung|midlife|bierbauch|abo,|abo\b|dispo|kontostand|schulden|erbe|junggesellen/i;
+const SPICE_FIX = {
+  // zweideutig → spicy
+  "ein Hexenschuss im entscheidenden Moment": 3, "ein Flaschendrehen unter Kollegen": 3, "ein Pärchen-Yoga-Kurs": 2,
+  // Alkohol, Politik & Co. → frech
+  "Opa am Festtagstisch nach dem dritten Glas: „Früher hatten wir wenigstens noch ___!“": 2,
+  "Ich habe kein Problem. Ich kann jederzeit mit ___ aufhören.": 2,
+  "Was ich an der Supermarktkasse hinter dem Klopapier verstecke: ___.": 2,
+  "Lebkuchen mit Restalkohol": 2, "ein Sixpack – aus Bier": 2, "eine Diätenerhöhung um Mitternacht": 2, "ein Sparpaket für Bildung": 2,
+  "ein Hinterzimmer mit Zigarrenrauch": 2, "die Ruhe nach einer Hochrechnung": 2, "eine Bürgerinitiative gegen alles": 2,
+  "ein Bürgerdialog mit Häppchen": 2, "ein Wutbürger mit Klappstuhl": 2, "ein Privatjet nach Sylt": 2, "Tempo 130 auf der Autobahn": 2,
+  "ein Mann, der mir die Welt erklärt": 2, "Onkel Jürgens Verschwörungstheorien": 2, "eine Ampel, die nie grün wird": 2,
+  "Lehrer hassen diesen einfachen Trick: ___!": 1, "ein Kater namens Kevin": 1,
+  // harmlos, obwohl ein Schlagwort passt
+  "eine Diät länger als eine Woche durchgehalten": 1, "mein innerer Schweinehund": 1, "ein Abo, das sich nicht kündigen lässt": 1,
+  "auf einer Hochzeit eine Rede gehalten, die niemand hören wollte": 1, "bei einem Brettspiel geschummelt": 1
+};
+const spiceOf = t => SPICE_FIX[t] ?? (SPICE3.test(t) ? 3 : SPICE2.test(t) ? 2 : 1);
+const spiceLevel = () => S().spice;
+const bySpice = (list, extra = {}) => {
+  const L = spiceLevel();
+  return [...list.filter(t => spiceOf(t) <= L), ...(L >= 2 ? extra[2] || [] : []), ...(L >= 3 ? extra[3] || [] : [])];
+};
+const QUESTIONS_X = {
+  2: ["Was war dein schlimmstes Date?", "Welche Lüge hast du als Kind am längsten durchgezogen?", "Was war deine peinlichste Nachricht an die falsche Person?",
+      "Was war das Peinlichste, das du nach ein paar Gläsern Wein gemacht hast?", "Welche Ausrede benutzt du viel zu oft?", "Was war dein größter Fehlkauf?",
+      "Bei welchem Thema verstehst du überhaupt keinen Spaß?", "Welche Promi-Schwärmerei ist dir heute peinlich?", "Was ist die frechste Notlüge, mit der du je durchgekommen bist?"],
+  3: ["Was war dein peinlichster Dating-Moment?", "Was findest du an einer Person sofort anziehend?", "Wo war der ungewöhnlichste Ort, an dem du je geknutscht hast?",
+      "Welcher Promi wäre dein Freifahrtschein?", "Was war die schlechteste Anmache, die du je gehört hast?", "Was war das Mutigste, das du je aus Liebe getan hast?",
+      "Welche Dating-App-Geschichte erzählst du nur nach dem dritten Glas?", "Was ist für dich ein absolutes No-Go beim ersten Date?"]
+};
+const LIKELY_X = {
+  2: ["nach zwei Gläsern Wein dem Chef die Meinung sagen", "beim Familienessen einen Politik-Streit anzetteln", "nachts um drei den Ex anrufen",
+      "eine Hochzeitsrede halten, die komplett eskaliert", "beim Junggesellenabschied verloren gehen", "das teuerste Gericht bestellen und dann getrennt zahlen wollen",
+      "das Handy im Taxi vergessen", "beim Weintasting so tun, als hätte er oder sie Ahnung"],
+  3: ["beim Flaschendrehen als Erstes mitmachen", "ein Date nach fünf Minuten abbrechen", "sich in den Barkeeper verlieben", "beim ersten Date schon über Hochzeit reden",
+      "auf dem Klo heimlich Dating-Apps checken", "beim Strip-Poker als Erstes verlieren", "dem Schwarm eine Sprachnachricht schicken und sofort bereuen"]
+};
+const CHARADE_X = {
+  2: ["Weinprobe", "Kater am Morgen", "Junggesellenabschied", "Politiker im Wahlkampf", "Steuererklärung", "Talkshow-Streit", "Betrunkener Karaoke-Star",
+      "Chef im Teammeeting", "Influencer beim Selfie", "Schwiegermutter zu Besuch"],
+  3: ["Speed-Dating", "Flirten an der Bar", "Knutschen im Kino", "Walk of Shame", "Erstes Date", "Striptease (jugendfrei!)", "Heiratsantrag",
+      "Romantisches Candle-Light-Dinner", "Liebesbrief schreiben", "Massage"]
+};
+const CAH_BLACK_X = {
+  1: ["Das neue Hobby meines Opas: ___.", "Was ich nach jedem Umzug als Erstes auspacke: ___.", "Der heimliche Star unserer Nachbarschaft: ___.",
+      "Das schlechteste Geschenk, das ich je bekommen habe: ___.", "Im Urlaub habe ich nur eins vermisst: ___.", "Neu im Freizeitpark: eine Achterbahn durch ___.",
+      "Was mein Haustier denkt, wenn ich die Wohnung verlasse: ___.", "Meine Superkraft wäre leider nur ___.", "Das Motto unserer nächsten Party: ___.",
+      "Kochshow-Finale: Die Jury ist entsetzt über ___.", "Der wahre Grund, warum ich zu spät komme: ___.", "Werbespot des Jahres: Jetzt neu – mit ___!",
+      "Was garantiert immer in meiner Tasche zu finden ist: ___.", "Das Erste, was ich mit einer Zeitmaschine ändern würde: ___.", "Punkt eins auf meiner Bucket List: ___."]
+};
+const CAH_WHITE_X = {
+  1: ["ein Gartenzwerg mit Sonnenbrille", "eine Pizza mit Ananas", "ein Hund im Strickpulli", "Oma auf dem E-Scooter", "ein Kaktus als Haustier",
+      "die Fernbedienung, die nie da ist", "ein Regal ohne Aufbauanleitung", "Socken, die immer einzeln verschwinden", "ein Kühlschrank voller Senf",
+      "ein Selfie mit einem Alpaka", "ein Lama mit Spuckproblem", "eine Luftmatratze mit Loch", "ein Kuchen, der in sich zusammenfällt", "das WLAN-Passwort",
+      "eine Katze, die nur Thunfisch isst", "ein Brettspiel ohne Anleitung", "der letzte Keks in der Dose", "ein Regenschirm, der umklappt", "Kaugummi unterm Tisch",
+      "ein Tanzkurs für Senioren", "Kinderlieder als Karaoke-Version", "ein Picknick im Regen", "eine viel zu enge Skihose", "ein Gruppenfoto mit geschlossenen Augen",
+      "Glitzer, der nie wieder weggeht", "die Nachbarskatze", "ein Staubsaugerroboter mit eigenem Willen", "Weihnachtslieder im Juli", "eine Schneeballschlacht im Büro",
+      "ein Hamster in Gummistiefeln", "ein Flohmarktfund aus den 80ern", "eine Sonnenbrille im Winter", "ein selbstgebauter Iglu", "ein Überraschungsei ohne Überraschung",
+      "ein Wohnmobil mit Platten", "der Duft von frischem Popcorn", "ein Pinguin auf Rollschuhen", "ein Elefant im Porzellanladen", "ein Wackelzahn", "Mamas Lasagne",
+      "eine Quietscheente", "eine Hüpfburg für Erwachsene", "ein Papagei, der alles nachplappert", "Opas Diashow vom Campingurlaub", "ein Toaster mit Bluetooth"]
+};
 
 const GAMES = {
  question:{icon:"❓",name:"Random-Frage",desc:"Der Zufall wählt eine Person – sie beantwortet die Frage laut."},
@@ -582,7 +663,14 @@ const CH_MODES = {
   draw: { icon: "🎨", name: "Malen", verb: "malt", hint: "Auf dem Handy malen – keine Buchstaben, keine Zahlen!" }
 };
 let settings = {};
-const S = () => ({ chMode: "pantomime", chDur: 60, chPause: 8, autoQ: false, autoQMin: 15, ...settings });
+const S = () => {
+  const st = { chMode: "pantomime", chDur: 60, chPause: 8, autoQ: false, autoQMin: 15, spice: 2, ...settings };
+  // Darstellungsarten der Scharade (Mehrfachauswahl); ältere Einstellung „chMode“ wird übernommen
+  st.chModes = (settings.chModes ? String(settings.chModes).split(",") : st.chMode === "mix" ? Object.keys(CH_MODES) : [st.chMode]).filter(m => CH_MODES[m]);
+  if (!st.chModes.length) st.chModes = ["pantomime"];
+  return st;
+};
+const spiceLine = () => { const sp = SPICE[S().spice]; return `<p class="small">${sp.icon} Spicyness: <b>${sp.name}</b>${isHost() ? ` <button class="mini" data-act="settings">ändern</button>` : ""}</p>`; };
 const chMode = ch => ch.modes?.[ch.idx] || "pantomime";
 const chPaused = ch => Date.now() < ch.turnStart;
 const chDeadline = ch => ch.turnStart + (ch.dur || 60) * 1000;
@@ -657,16 +745,19 @@ async function cahTx(fn, id = sheet.id) {
 }
 function chSettingsLine() {
   const st = S();
-  return `${st.chMode === "mix" ? "🎲 Gemischt" : CH_MODES[st.chMode].icon + " " + CH_MODES[st.chMode].name} · ${st.chDur} s pro Begriff · ${st.chPause} s Pause`;
+  return `${st.chModes.map(m => CH_MODES[m].icon + " " + CH_MODES[m].name).join(" / ")}${st.chModes.length > 1 ? " (wechselt je Runde)" : ""} · ${st.chDur} s pro Begriff · ${st.chPause} s Pause`;
 }
 function settingsHTML() {
   const st = S(), can = isHost();
   const chip = (k, v, label) => `<button class="chip ${st[k] === v ? "on" : ""}" ${can ? `data-act="setS" data-arg="${k}:${v}"` : "disabled"}>${label}</button>`;
   return `<h2>⚙️ Einstellungen für den Abend</h2>
     ${can ? "" : '<p class="muted small">Nur Gastgeber und Moderator können die Einstellungen ändern.</p>'}
-    <h3>🎭 Scharade – wie werden Begriffe dargestellt?</h3>
-    <div class="chips">${Object.entries(CH_MODES).map(([k, m]) => chip("chMode", k, `${m.icon} ${m.name}`)).join("")}${chip("chMode", "mix", "🎲 Gemischt")}</div>
-    <p class="small muted">${st.chMode === "mix" ? "Jeder Begriff bekommt zufällig eine Darstellungsart." : CH_MODES[st.chMode].hint}${st.chMode === "draw" || st.chMode === "mix" ? " Gemalt wird direkt auf dem Handy – alle anderen (und das Moderator-Tablet) sehen die Zeichnung live." : ""}</p>
+    <h3>🌶️ Spicyness des Abends</h3>
+    <div class="chips">${Object.entries(SPICE).map(([k, sp]) => chip("spice", +k, `${sp.icon} ${sp.name}`)).join("")}</div>
+    <p class="small muted">${SPICE[st.spice].desc} Gilt für Zufallsfragen, „Wer würde eher…?“, „Ich hab noch nie“, Scharade-Begriffe und Cards against Humanity.</p>
+    <h3>🎭 Scharade – wie dürfen Begriffe dargestellt werden?</h3>
+    <div class="chips">${Object.entries(CH_MODES).map(([k, m]) => `<button class="chip ${st.chModes.includes(k) ? "on" : ""}" ${can ? `data-act="chModeT" data-arg="${k}"` : "disabled"}>${st.chModes.includes(k) ? "✓ " : ""}${m.icon} ${m.name}</button>`).join("")}</div>
+    <p class="small muted">Mehrfachauswahl möglich. ${st.chModes.length > 1 ? "Die Darstellungsart wird <b>pro Runde</b> zufällig gelost – beide Teams spielen in einer Runde dieselbe Art." : CH_MODES[st.chModes[0]].hint}${st.chModes.includes("draw") ? " Gemalt wird direkt auf dem Handy – alle anderen und das Moderator-Tablet sehen die Zeichnung live." : ""}</p>
     <h3>⏱️ Zeit pro Begriff</h3><div class="chips">${[45, 60, 90, 120].map(v => chip("chDur", v, v + " s")).join("")}</div>
     <h3>⏸️ Pause zwischen zwei Begriffen</h3><div class="chips">${[5, 8, 12].map(v => chip("chPause", v, v + " s")).join("")}</div>
     <p class="small muted">In der Pause wird der letzte Begriff aufgelöst, danach startet der Timer automatisch. Änderungen gelten für neu gestartete Scharade-Runden.</p>
@@ -888,12 +979,13 @@ function targetsHTML() {
 function createHTML() {
   const g = sheet.game, G = GAMES[g];
   let h = `<h2>${G.icon} ${G.name}</h2><p class="muted">${G.desc}</p>`;
+  if (["question", "likely", "never", "charade", "cah"].includes(g)) h += spiceLine();
   if (g === "question") h += `<label for="cText">Frage (änderbar)</label><textarea id="cText" data-keep rows="3">${esc(sheet.text)}</textarea><button class="mini" data-act="reroll">🎲 Andere Frage</button>
      <div class="card small">🎯 <b>Der Zufall entscheidet, wer gefragt wird.</b> Die ausgewählte Person bekommt eine Benachrichtigung und beantwortet die Frage <b>laut in der Runde</b>. Wer schon dran war, kommt seltener nochmal dran.</div>`;
   if (g === "likely") h += `<div class="prompt">Wer würde eher ${esc(sheet.text)}?</div><button class="mini" data-act="reroll">🎲 Andere Frage</button>`;
   if (g === "never") h += `<div class="card small">🙋 Es kommen nacheinander <b>${NEVER_ROUND} Sätze</b>. Wer es schon gemacht hat, <b>hebt die Hand</b> – und erzählt die Geschichte dazu. Niemand muss etwas ins Handy tippen.
      Mit „Nächster Satz“ geht es weiter.</div>
-     <div class="row" style="margin-top:8px"><button class="mini" data-act="adult">${sheet.adult ? "🔞 Ü18-Sätze: an" : "🧁 Ü18-Sätze: aus"}</button></div>`;
+     ${spiceLine()}`;
   if (g === "estimate") h += `<div class="prompt">${esc(sheet.item[0])}</div><button class="mini" data-act="reroll">🎲 Andere Frage</button>`;
   if (g === "quiz") h += `<p class="small">Jede ausgewählte Person bekommt dieselben 5 Fragen. Wähle mehrere aus, um gegeneinander anzutreten.</p>`;
   if (g === "cah") {
@@ -1039,10 +1131,11 @@ function chRevealHTML(ch, big) {
     <div class="${big ? "huge" : "term"}">${esc(last.term)}</div>${last.ok ? `<div class="${big ? "who" : "small"}">Punkt für Team ${last.team} 🎉</div>` : ""}</div>`;
 }
 function chPauseHTML(ch, act, big) {
-  const m = CH_MODES[chMode(ch)];
+  const m = CH_MODES[chMode(ch)], newRound = ch.idx % 2 === 0;
+  const roundInfo = newRound ? `<div class="newround ${big ? "who" : ""}">🔔 Runde ${ch.idx / 2 + 1}: ${m.icon} <b>${m.name}</b> – für beide Teams</div>` : "";
   return (chRevealHTML(ch, big) || `<div class="${big ? "big" : "term"} center">🎭 Gleich geht's los!</div>`) +
     `<p class="center ${big ? "who" : ""}">Als Nächstes: <b>${esc(nameOf(act))}</b> (Team ${ch.turn}) · ${m.icon} ${m.name}</p>
-     <div class="timer ${big ? "huge" : ""}" data-until="${ch.turnStart}"></div>`;
+     ${roundInfo}<div class="timer ${big ? "huge" : ""}" data-until="${ch.turnStart}"></div>`;
 }
 const drawView = (id, ch, cls = "") => `<canvas class="drawview ${cls}" width="800" height="600" data-id="${id}" data-idx="${ch.idx}"></canvas>`;
 R.charade = (a, s) => {
@@ -1055,7 +1148,7 @@ R.charade = (a, s) => {
     h += `<p class="center" style="font-size:22px"><b>${sa === sb ? "🤝 Unentschieden!" : `🏆 Team ${sa > sb ? "A" : "B"} gewinnt!`}</b></p><p class="muted small center">Jedes Teammitglied bekommt so viele Punkte, wie sein Team Begriffe erraten hat.</p>`;
   } else {
     const m = CH_MODES[chMode(ch)], paused = chPaused(ch), mine = actor === me.id, ctl = mine || (isHost() && !isMod());
-    h += `<p class="center muted">Begriff ${ch.idx + 1} von ${ch.terms.length} · ${m.icon} ${m.name}</p>`;
+    h += `<p class="center muted">Runde ${Math.floor(ch.idx / 2) + 1} von ${Math.ceil(ch.terms.length / 2)} · Begriff ${ch.idx + 1} von ${ch.terms.length} · ${m.icon} ${m.name}</p>`;
     if (paused) {
       h += chPauseHTML(ch, actor, false);
       if (mine) h += `<p class="center"><b>Du bist als Nächstes dran!</b> Mach dich bereit.</p>`;
@@ -1098,19 +1191,21 @@ function actHTML() {
 function newGame(g) {
   const ids = Object.keys(players), others = ids.filter(p => p !== me.id);
   const s = { kind: "create", game: g, sel: new Set(ids) };
-  if (g === "question") s.text = pick(QUESTIONS);
+  if (g === "question") s.text = pick(questionPool());
   if (g === "quiz") s.sel = new Set(isMod() ? ids : [me.id]);
-  if (g === "likely") s.text = pick(LIKELY);
-  if (g === "never") { s.adult = true; s.text = pick(neverPool(true)); }
+  if (g === "likely") s.text = pick(likelyPool());
   if (g === "estimate") s.item = pick(ESTIMATE);
   openSheet(s);
 }
-const neverPool = adult => adult ? NEVER.concat(NEVER18) : NEVER;
+const neverPool = () => bySpice(NEVER.concat(NEVER18));
+const questionPool = () => bySpice(QUESTIONS, QUESTIONS_X);
+const likelyPool = () => bySpice(LIKELY, LIKELY_X);
+const charadePool = () => bySpice(CHARADE, CHARADE_X);
+const cahPool = () => ({ black: bySpice(CAH_BLACK.concat(CAH_BLACK_X[1])), white: bySpice(CAH_WHITE.concat(CAH_WHITE_X[1])) });
 function reroll() {
   const g = sheet.game;
-  if (g === "question") { sheet.text = pick(QUESTIONS.filter(q => q !== sheet.text)); const el = $("#cText"); if (el) el.value = sheet.text; }
-  if (g === "likely") sheet.text = pick(LIKELY.filter(q => q !== sheet.text));
-  if (g === "never") { sheet.text = pick(neverPool(sheet.adult).filter(q => q !== sheet.text)); const el = $("#cText"); if (el) el.value = sheet.text; }
+  if (g === "question") { sheet.text = pick(questionPool().filter(q => q !== sheet.text)); const el = $("#cText"); if (el) el.value = sheet.text; }
+  if (g === "likely") sheet.text = pick(likelyPool().filter(q => q !== sheet.text));
   if (g === "estimate") sheet.item = pick(ESTIMATE.filter(q => q !== sheet.item));
   renderSheet();
 }
@@ -1125,22 +1220,27 @@ async function startGame() {
   }
   if (g === "quiz") extra = { questions: makeQuiz() };
   if (g === "likely") extra = { text: sheet.text };
-  if (g === "never") { Object.keys(targets).forEach(k => delete targets[k]); extra = { items: shuffle(neverPool(sheet.adult)).slice(0, NEVER_ROUND), idx: 0 }; }
+  if (g === "never") { Object.keys(targets).forEach(k => delete targets[k]); extra = { items: shuffle(neverPool()).slice(0, NEVER_ROUND), idx: 0, spice: spiceLevel() }; }
   if (g === "estimate") extra = { text: sheet.item[0], answer: sheet.item[1], unit: sheet.item[2] };
   if (g === "cah") {
     const ids = shuffle(Object.keys(players));
     if (ids.length < 3) return toast("Mindestens 3 Personen nötig");
-    const deck = shuffle(CAH_WHITE), hands = {};
+    const pool = cahPool(), deck = shuffle(pool.white), hands = {};
+    if (pool.white.length < ids.length * 9) toast("Hinweis: Auf dieser Spicyness-Stufe reichen die Karten evtl. nicht für alle Runden.");
     ids.forEach(p => { targets[p] = true; hands[p] = deck.splice(0, 5); });
-    extra = { cah: { players: ids, prompts: shuffle(CAH_BLACK).slice(0, 5), round: 0, phase: "pick", hands, deck } };
+    extra = { cah: { players: ids, prompts: shuffle(pool.black).slice(0, 5), round: 0, spice: spiceLevel(), phase: "pick", hands, deck } };
   }
   if (g === "charade") {
     const ids = shuffle(Object.keys(players));
     if (ids.length < 2) return toast("Mindestens 2 Personen nötig");
     const half = Math.ceil(ids.length / 2);
     ids.forEach(p => targets[p] = true);
-    const st = S(), terms = shuffle(CHARADE).slice(0, 10);
-    const modes = terms.map(() => st.chMode === "mix" ? pick(Object.keys(CH_MODES)) : st.chMode);
+    // Je Runde (1 Begriff für Team A + 1 für Team B) eine zufällige Darstellungsart – für beide Teams gleich
+    const st = S(), terms = shuffle(charadePool()).slice(0, 10), modes = [];
+    for (let r = 0; r < terms.length / 2; r++) {
+      const prev = modes[modes.length - 1], opts = st.chModes.length > 1 ? st.chModes.filter(m => m !== prev) : st.chModes;
+      const m = pick(opts); modes.push(m, m);
+    }
     extra = { ch: { teams: { A: ids.slice(0, half), B: ids.slice(half) }, terms, modes, dur: st.chDur, pause: st.chPause, idx: 0, turn: "A", actorIdx: { A: 0, B: 0 }, scores: { A: 0, B: 0 }, turnStart: Date.now() + st.chPause * 1000 } };
   }
   if (g !== "never" && !Object.keys(targets).length) return toast("Bitte mindestens eine Person auswählen");
@@ -1156,7 +1256,7 @@ async function startRandomQuestion(text, by = me.id) {
   const asked = {}; Object.values(activities).filter(a => a.type === "question").forEach(a => Object.keys(a.targets || {}).forEach(p => asked[p] = (asked[p] || 0) + 1));
   const min = Math.min(...cand.map(p => asked[p] || 0));
   const t = pick(cand.filter(p => (asked[p] || 0) === min));
-  return DB.push("activities", { type: "question", createdBy: by, createdAt: Date.now(), status: "open", targets: { [t]: true }, text: text || pick(QUESTIONS) });
+  return DB.push("activities", { type: "question", createdBy: by, createdAt: Date.now(), status: "open", targets: { [t]: true }, text: text || pick(questionPool()) });
 }
 
 const ACTIONS = {
@@ -1212,13 +1312,17 @@ const ACTIONS = {
   vote: p => respond(sheet.id, { vote: p }),
   estimate: () => { const v = parseFloat($("#est-" + sheet.id).value.replace(",", ".")); if (isNaN(v)) return toast("Bitte eine Zahl eingeben"); respond(sheet.id, { value: v }); },
   never: v => respond(sheet.id, { yes: v === "1" }),
-  adult: () => { sheet.adult = !sheet.adult; reroll(); },
   cahPlay: i => CAH.play(+i),
   cahVote: p => CAH.vote(p),
   cahForceVote: () => CAH.forceVote(),
   cahForceResult: () => CAH.forceResult(),
   cahNext: () => CAH.next(),
   settings: () => openSheet({ kind: "settings" }),
+  chModeT: m => {
+    const cur = S().chModes, next = cur.includes(m) ? cur.filter(x => x !== m) : [...cur, m];
+    if (!next.length) return toast("Mindestens eine Darstellungsart muss ausgewählt sein.");
+    DB.update("settings", { chModes: Object.keys(CH_MODES).filter(x => next.includes(x)).join(",") });
+  },
   setS: arg => {
     const [k, v] = arg.split(":"), val = k === "chMode" ? v : v === "true" ? true : v === "false" ? false : +v;
     const u = { [k]: val }; if (k === "autoQ" && val) u.autoQStart = Date.now();
@@ -1430,11 +1534,13 @@ function announceText(a, isNew) {
     case "charade": {
       const ch = a.ch; if (!ch) return null; const act = chActor(a);
       const verb = `${N(act)} ${CH_MODES[chMode(ch)].verb}`;
-      if (isNew) return `Scharade! ${ch.modes?.every(x => x === ch.modes[0]) ? `Heute wird ${CH_MODES[ch.modes[0]].name === "Malen" ? "gemalt" : CH_MODES[ch.modes[0]].name === "Beschreiben" ? "beschrieben" : "Pantomime gespielt"}. ` : "Die Darstellung wechselt zufällig. "}Team A: ${listDe(ch.teams.A.map(N))}. Team B: ${listDe(ch.teams.B.map(N))}. Team ${ch.turn} beginnt, ${verb}. Gleich startet der Timer!`;
+      const how = m => ({ pantomime: "Pantomime gespielt", describe: "beschrieben", draw: "gemalt" })[m];
+      if (isNew) return `Scharade! ${ch.modes?.every(x => x === ch.modes[0]) ? `Heute wird ${how(ch.modes[0])}. ` : `Die Darstellung wechselt jede Runde. In Runde eins wird ${how(chMode(ch))}. `}Team A: ${listDe(ch.teams.A.map(N))}. Team B: ${listDe(ch.teams.B.map(N))}. Team ${ch.turn} beginnt, ${verb}. Gleich startet der Timer!`;
       const sa = ch.scores?.A || 0, sb = ch.scores?.B || 0, last = (ch.log || []).slice(-1)[0];
       const lead = last ? (last.ok ? `Erraten! Der Begriff war: ${last.term}. Punkt für Team ${last.team}.` : `Leider nicht erraten. Der Begriff war: ${last.term}.`) : "";
       if (done) return `${ch.idx >= ch.terms.length ? lead : ""} Die Scharade ist vorbei! ${sa === sb ? "Unentschieden" : `Team ${sa > sb ? "A" : "B"} gewinnt`}, ${sa} zu ${sb}.`;
-      return `${lead} Es steht ${sa} zu ${sb}. Gleich ist Team ${ch.turn} dran: ${verb}.`;
+      const roundMsg = ch.idx % 2 === 0 ? ` Runde ${ch.idx / 2 + 1}: Jetzt wird ${how(chMode(ch))} – für beide Teams.` : "";
+      return `${lead} Es steht ${sa} zu ${sb}.${roundMsg} Gleich ist Team ${ch.turn} dran: ${verb}.`;
     }
     case "cah": {
       const c = a.cah; if (!c) return null;
@@ -1603,7 +1709,7 @@ function botStart(bot, type) {
   if (!me || Object.values(activities).some(a => a.status === "open")) return;   // nie mitten in ein Spiel
   const base = { type, createdBy: bot, createdAt: Date.now(), status: "open", targets: {} };
   if (type === "question") return startRandomQuestion(null, bot);
-  if (type === "likely") { Object.keys(players).forEach(p => base.targets[p] = true); base.text = pick(LIKELY); }
+  if (type === "likely") { Object.keys(players).forEach(p => base.targets[p] = true); base.text = pick(likelyPool()); }
   DB.push("activities", base);
 }
 function botTick() {
