@@ -1,6 +1,6 @@
-# 🦃 Friendsgiving-Spiele-App
+# 🍷🍴🎲 Dinner with Friends
 
-Eine Web-App für euren Friendsgiving-Abend. Gäste melden sich mit Namen an (Gast oder Gastgeber), starten Spiele und bekommen bei jeder neuen Runde eine Benachrichtigung. Die Punkte werden den ganzen Abend über gesammelt.
+Eine Web-App für euren Abend mit Freunden. Gäste melden sich mit Namen an (Gast oder Gastgeber), starten Spiele und bekommen bei jeder neuen Runde eine Benachrichtigung. Die Punkte werden den ganzen Abend über gesammelt.
 
 ## Spiele
 
@@ -39,7 +39,7 @@ Mit `?demo` am Ende der Adresse (z. B. `https://majagillian.github.io/GamesWithF
 GitHub Pages zeigt nur statische Seiten an. Damit alle Handys denselben Spielstand sehen, braucht die App zusätzlich eine kleine Echtzeit-Datenbank. Dafür reicht der kostenlose Tarif von **Firebase**.
 
 ### 1. Firebase-Datenbank anlegen
-1. Auf <https://console.firebase.google.com> mit einem Google-Konto anmelden und auf **Projekt hinzufügen** tippen (z. B. „friendsgiving“). Google Analytics kann aus bleiben.
+1. Auf <https://console.firebase.google.com> mit einem Google-Konto anmelden und auf **Projekt hinzufügen** tippen (z. B. „dinner-with-friends“). Google Analytics kann aus bleiben.
 2. Im Menü **Build → Realtime Database → Datenbank erstellen** wählen. Als Standort „Europe-west1“ nehmen und **im Testmodus starten**.
 3. Unter **Regeln** Folgendes eintragen und veröffentlichen:
    ```json

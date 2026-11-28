@@ -1,6 +1,6 @@
 {
-  "name": "Friendsgiving Spiele",
-  "short_name": "Friendsgiving",
+  "name": "Dinner with Friends",
+  "short_name": "Dinner",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#2e1065",

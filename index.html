@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>🦃 Friendsgiving</title>
+<title>Dinner with Friends</title>
 <style>
 /* Farbschema: Violett (Hintergrund) + Pink (Akzent) */
 :root{--bg:#2e1065;--bg2:#4c1d95;--ink:#f5f3ff;--muted:#c4b5fd;--card:#fff;--cink:#2e1065;--cmuted:#6d5a96;
@@ -104,7 +104,10 @@ body.mod #app{max-width:1240px;padding-bottom:30px}
 canvas.pad,canvas.drawview{display:block;width:100%;aspect-ratio:4/3;height:auto;background:#fff;border:2px solid var(--line);border-radius:14px;margin:10px 0}
 canvas.pad{touch-action:none;border-color:var(--pri)}
 canvas.drawview.big{max-height:52vh;width:auto;max-width:100%;margin:10px auto}
-.hero{font-size:56px;text-align:center;margin-top:30px}
+.hero{text-align:center;margin-top:30px}
+.hero .logo{width:min(260px,70vw);height:auto;filter:drop-shadow(0 8px 18px rgba(10,0,30,.45))}
+.stage .hero .logo{width:min(300px,60%)}
+.brand{display:flex;align-items:center;gap:8px}.brand .logo{height:30px;width:auto;flex:none}
 </style>
 </head>
 <body>
@@ -122,9 +125,9 @@ const FIREBASE_CONFIG = null;
 /* Beispiel:
 const FIREBASE_CONFIG = {
   apiKey: "AIza...",
-  authDomain: "mein-friendsgiving.firebaseapp.com",
-  databaseURL: "https://mein-friendsgiving-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "mein-friendsgiving",
+  authDomain: "dinner-with-friends.firebaseapp.com",
+  databaseURL: "https://dinner-with-friends-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "dinner-with-friends",
   appId: "1:123:web:abc"
 };
 */
@@ -150,7 +153,7 @@ const QUESTIONS = [
 ];
 // [Frage, richtige Antwort, falsch, falsch, falsch]
 const QUIZ = {
- "🦃 Thanksgiving":[
+ "🍽️ Thanksgiving":[
   ["In welchem Monat feiert Kanada Thanksgiving?","Oktober","November","September","Dezember"],
   ["Welcher US-Präsident machte Thanksgiving 1863 zum nationalen Feiertag?","Abraham Lincoln","George Washington","Thomas Jefferson","Ulysses S. Grant"],
   ["Wann ist Thanksgiving in den USA?","Am 4. Donnerstag im November","Am letzten Freitag im November","Am 1. Montag im November","Immer am 25. November"],
@@ -224,7 +227,7 @@ const NEVER18 = ["meinem Ex betrunken eine Nachricht geschrieben","jemanden gek�
  "Tinder im Urlaub benutzt","am Morgen danach heimlich die Wohnung verlassen","im Freien Sex gehabt","ein freizügiges Foto verschickt",
  "beim Sex an meine Einkaufsliste gedacht","mit meinem Ex wieder etwas angefangen","beim Knutschen jemanden aus Versehen gebissen",
  "einen Walk of Shame im Abendkleid oder Anzug hingelegt","mich wegen eines Knutschflecks hinter einem Schal versteckt","heimlich das Handy meines Partners gecheckt"];
-/* ---- Cards against Humanity – Friendsgiving-Edition (eigene Karten) ----
+/* ---- Cards against Humanity – Dinner-with-Friends-Edition (eigene Karten) ----
    Schwarze Karten: ___ markiert die Lücke */
 const CAH_BLACK = [
  "Was mein Therapeut über mich weiß, meine Mutter aber niemals erfahren darf: ___.",
@@ -367,6 +370,8 @@ function estMin(g, n, k) {
 const defaultK = (g, n) => g === "question" ? 1 : g === "quiz" ? 1 : n;
 
 /* ================= Helfer ================= */
+// Logo: Weinflasche, Besteck und zwei Würfel
+const LOGO = `<svg class="logo" viewBox="0 0 270 172" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Weinflasche, Besteck und zwei Würfel"><g id="dwf"><g fill="#ddd6fe"><rect x="18" y="12" width="5" height="44" rx="2.5"/><rect x="26" y="12" width="5" height="44" rx="2.5"/><rect x="34" y="12" width="5" height="44" rx="2.5"/><rect x="42" y="12" width="5" height="44" rx="2.5"/><path d="M18 50h29v8c0 9-7 14-11 14h-7c-4 0-11-5-11-14z"/><rect x="27" y="66" width="11" height="96" rx="5.5"/></g><rect x="92" y="16" width="22" height="50" rx="4" fill="#5b0f3a"/><rect x="90" y="10" width="26" height="24" rx="5" fill="#ec4899"/><path d="M76 162V96c0-18 16-24 16-34h22c0 10 16 16 16 34v66q0 6-6 6H82q-6 0-6-6z" fill="#831843"/><rect x="83" y="80" width="6" height="74" rx="3" fill="#fff" opacity=".22"/><rect x="84" y="108" width="38" height="36" rx="5" fill="#fce7f3"/><g fill="#9d174d"><circle cx="99" cy="120" r="4"/><circle cx="107" cy="120" r="4"/><circle cx="103" cy="127" r="4"/><circle cx="103" cy="134" r="3"/></g><g transform="translate(142 98) rotate(-12)"><rect width="54" height="54" rx="11" fill="#fff"/><g fill="#2e1065"><circle cx="14" cy="14" r="5"/><circle cx="40" cy="14" r="5"/><circle cx="27" cy="27" r="5"/><circle cx="14" cy="40" r="5"/><circle cx="40" cy="40" r="5"/></g></g><g transform="translate(184 112) rotate(14)"><rect width="46" height="46" rx="10" fill="#f9a8d4"/><g fill="#2e1065"><circle cx="12" cy="12" r="4.5"/><circle cx="23" cy="23" r="4.5"/><circle cx="34" cy="34" r="4.5"/></g></g><g fill="#ddd6fe"><path d="M246 10c14 14 18 52 12 80h-16z"/><rect x="240" y="86" width="13" height="76" rx="6.5"/></g></g></svg>`;
 // Rückfrage; in eingebetteten Ansichten (Prototyp) sind Browser-Dialoge gesperrt
 const ask = msg => { if (DEMO) return true; try { return confirm(msg); } catch { return true; } };
 const $ = s => document.querySelector(s);
@@ -692,7 +697,7 @@ function modeWarn() {
   return DB.mode === "local" ? `<div class="warn">⚠️ <b>Demo-Modus:</b> Es ist noch keine Firebase-Datenbank eingetragen. Die App synchronisiert nur zwischen Tabs in diesem Browser. Für mehrere Handys siehe README.</div>` : "";
 }
 function loginHTML() {
-  return `<div class="hero">🦃🥧🍂</div><h1 class="center">Friendsgiving</h1>
+  return `<div class="hero">${LOGO}</div><h1 class="center">Dinner with Friends</h1>
   <p class="muted center">Melde dich mit deinem Namen an.</p>
   <div class="card">
     <label for="lName">Dein Name</label><input id="lName" maxlength="24" autocomplete="nickname" placeholder="z.B. Lena">
@@ -706,7 +711,7 @@ function loginHTML() {
 }
 function headerHTML() {
   const host = isHost();
-  return `<header class="top"><div class="brand">🦃 Friendsgiving</div>
+  return `<header class="top"><div class="brand">${LOGO}<span>Dinner with Friends</span></div>
    <div class="row tight"><span class="badge ${host ? "host" : ""}">${host ? "👑" : "🍽️"} ${esc(me.name)}</span>${DB.mode === "local" ? '<span class="badge">Demo</span>' : ""}</div></header>
    ${"Notification" in window && Notification.permission === "default" ? `<div class="warn" data-act="notif" style="cursor:pointer">🔔 Tippe hier, um Benachrichtigungen zu erlauben.</div>` : ""}`;
 }
@@ -1072,7 +1077,7 @@ const ACTIONS = {
     store.set(ME_KEY, JSON.stringify(me));
     if (DEMO) startBots();
     await DB.update(`players/${id}`, { name, role: loginRole, score: ex ? ex[1].score || 0 : 0, joinedAt: ex ? ex[1].joinedAt || Date.now() : Date.now() });
-    toast(`Willkommen, ${name}! 🦃`);
+    toast(`Willkommen, ${name}! 🍷`);
     askNotifications();
   },
   notif: askNotifications,
@@ -1117,7 +1122,7 @@ const ACTIONS = {
     const u = { [k]: val }; if (k === "autoQ" && val) u.autoQStart = Date.now();
     DB.update("settings", u);
   },
-  testVoice: () => { unlockSpeech(); unlockAudio(); announce("Hallo! So klinge ich heute Abend. Viel Spaß beim Friendsgiving!", "_test"); },
+  testVoice: () => { unlockSpeech(); unlockAudio(); announce("Hallo! So klinge ich heute Abend. Viel Spaß bei Dinner with Friends!", "_test"); },
   padClear: () => { const cv = document.querySelector("canvas.pad"); if (!cv) return; cv.getContext("2d").clearRect(0, 0, cv.width, cv.height); DB.remove(`activities/${cv.dataset.id}/draw/${cv.dataset.idx}`); },
   reveal: () => { sheet.reveal = activities[sheet.id].ch.idx; renderSheet(); },
   chOk: () => chStep(true),
@@ -1130,7 +1135,7 @@ const ACTIONS = {
   resetScoresNoConfirm: async () => { const u = {}; Object.keys(players).forEach(p => u[p + "/score"] = 0); await DB.update("players", u); },
   share: async () => {
     const url = location.href.split("#")[0];
-    try { if (navigator.share) await navigator.share({ title: "Friendsgiving 🦃", text: "Mach mit bei unseren Friendsgiving-Spielen!", url }); else { await navigator.clipboard.writeText(url); toast("Link kopiert!"); } } catch {}
+    try { if (navigator.share) await navigator.share({ title: "Dinner with Friends 🍷🎲", text: "Mach mit bei unseren Spielen für Dinner with Friends!", url }); else { await navigator.clipboard.writeText(url); toast("Link kopiert!"); } } catch {}
   },
   logout: async () => { if (!ask("Abmelden und von der Gästeliste entfernen?")) return; await DB.remove("players/" + me.id); }
 };
@@ -1268,7 +1273,7 @@ function nextAnnounce() {
 function modStartAudio() {
   unlockAudio(); unlockSpeech(); modReady = true;
   try { speechSynthesis.getVoices(); } catch {}
-  announce(`Hallo und willkommen zum Friendsgiving! Ich bin heute euer Moderator. ${Object.keys(players).length ? `Am Tisch sitzen ${listDe(Object.values(players).map(p => p.name))}.` : ""} Viel Spaß!`, "_hello");
+  announce(`Hallo und willkommen bei Dinner with Friends! Ich bin heute euer Moderator. ${Object.keys(players).length ? `Am Tisch sitzen ${listDe(Object.values(players).map(p => p.name))}.` : ""} Viel Spaß!`, "_hello");
   render();
 }
 const stageKey = a => a.type === "never" ? `${a.status}:${a.idx || 0}` : a.type === "charade" ? (a.status === "done" ? "end" : `${a.ch?.idx}`) : a.type === "cah" ? (a.status === "done" || ["final", "end"].includes(a.cah?.phase) ? "end" : `${a.cah?.round}:${a.cah?.phase}`) : a.status;
@@ -1338,7 +1343,7 @@ function stageId() {
 }
 function stageHTML() {
   const id = stageId(), a = activities[id];
-  if (!a) return `<div class="center" style="padding:40px 0"><div style="font-size:72px">🦃</div><div class="big">Willkommen zum Friendsgiving!</div><p class="muted">Starte rechts das erste Spiel – ich lese alles vor.</p></div>`;
+  if (!a) return `<div class="center" style="padding:40px 0"><div class="hero" style="margin:0">${LOGO}</div><div class="big">Willkommen bei Dinner with Friends!</div><p class="muted">Starte rechts das erste Spiel – ich lese alles vor.</p></div>`;
   const G = GAMES[a.type], open = a.status === "open", r = a.responses || {}, t = Object.keys(a.targets || {});
   const others = Object.entries(activities).filter(([k, x]) => k !== id && x.status === "open").sort((x, y) => y[1].createdAt - x[1].createdAt);
   let h = others.length ? `<div class="chips" style="margin-bottom:12px"><span class="muted small" style="align-self:center">Weitere laufende Runden:</span>${others.map(([k, x]) => `<button class="chip" data-act="stage" data-arg="${k}">${GAMES[x.type]?.icon} ${GAMES[x.type]?.name}</button>`).join("")}</div>` : "";
@@ -1426,7 +1431,7 @@ function modHTML() {
   const np = Object.keys(players).length;
   const list = Object.entries(activities).sort((x, y) => y[1].createdAt - x[1].createdAt).slice(0, 8);
   const ranking = Object.entries(players).sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
-  return `<header class="top"><div class="brand">📺 Friendsgiving · Moderation</div>
+  return `<header class="top"><div class="brand">${LOGO}<span>Dinner with Friends · Moderation</span></div>
     <div class="row tight"><span class="badge">👥 ${np}</span>${DB.mode === "local" ? '<span class="badge">Demo</span>' : ""}
     <button class="mini" data-act="voice">${modVoice ? "🔊 Vorlesen an" : "🔇 Vorlesen aus"}</button></div></header>
     ${DEMO ? modeWarn() : ""}
