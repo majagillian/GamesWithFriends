@@ -34,44 +34,31 @@ Mit `?demo` am Ende der Adresse (z. B. `https://majagillian.github.io/GamesWithF
 
 ---
 
-## Einrichtung (ca. 15 Minuten)
+## Einrichtung (einmalig, ca. 5 Minuten)
 
-GitHub Pages zeigt nur statische Seiten an. Damit alle Handys denselben Spielstand sehen, braucht die App zusätzlich eine kleine Echtzeit-Datenbank. Dafür reicht der kostenlose Tarif von **Firebase**.
+Die App selbst liegt auf GitHub Pages: **https://majagillian.github.io/GamesWithFriends/**
+Damit alle Handys denselben Spielstand sehen, braucht sie eine kleine Echtzeit-Datenbank. Der kostenlose Tarif von **Firebase** reicht dafür völlig.
 
 ### 1. Firebase-Datenbank anlegen
-1. Auf <https://console.firebase.google.com> mit einem Google-Konto anmelden und auf **Projekt hinzufügen** tippen (z. B. „dinner-with-friends“). Google Analytics kann aus bleiben.
-2. Im Menü **Build → Realtime Database → Datenbank erstellen** wählen. Als Standort „Europe-west1“ nehmen und **im Testmodus starten**.
-3. Unter **Regeln** Folgendes eintragen und veröffentlichen:
+1. Öffne <https://console.firebase.google.com>, melde dich mit einem Google-Konto an und lege ein Projekt an (z. B. „dinner-with-friends“, Google Analytics aus).
+2. Wähle links **Build → Realtime Database → Datenbank erstellen**, Standort **Belgien (europe-west1)**, „**Im Testmodus starten**“.
+3. Trag im Tab **Regeln** Folgendes ein und tippe auf **Veröffentlichen**:
    ```json
    { "rules": { ".read": true, ".write": true } }
    ```
-   ⚠️ Damit kann jeder mit dem Link mitspielen. Das ist für einen Abend in Ordnung, aber stell die Regeln danach wieder auf `false`.
-4. Über **Projekteinstellungen (Zahnrad) → Allgemein → Meine Apps → Web-App `</>`** eine App registrieren. Das Hosting dort *nicht* anhaken.
-5. Das angezeigte `firebaseConfig`-Objekt kopieren.
+   ⚠️ So kann jeder mit dem Link mitspielen. Das ist für einen Abend in Ordnung. Stell die Regeln danach wieder auf `false`.
+4. Kopiere im Tab **Daten** die Adresse oben, z. B. `https://dinner-with-friends-xxxx-default-rtdb.europe-west1.firebasedatabase.app`.
 
-### 2. Konfiguration eintragen
-`index.html` öffnen und oben im Skript die Konfiguration einsetzen:
-```js
-const FIREBASE_CONFIG = {
-  apiKey: "...",
-  authDomain: "...",
-  databaseURL: "https://...firebasedatabase.app",   // wichtig!
-  projectId: "...",
-  appId: "..."
-};
-const HOST_PIN = "1621";   // optional: Nur wer die PIN kennt, kann Gastgeber werden
-```
+### 2. In der App verbinden
+1. Öffne die App, melde dich als **Gastgeber** an und tippe auf **„🔌 Datenbank verbinden“**.
+2. Füge die Adresse ein und tippe auf **Verbinden**. Oben steht dann **🟢 live**.
+3. Unter **Gäste → 📱 Gäste einladen** (oder am Moderator-Tablet „QR-Code für Gäste zeigen“) findest du Link und QR-Code. **Die Datenbank-Adresse steckt im Link**, Gäste müssen also nichts einstellen.
 
-### 3. Auf GitHub veröffentlichen
-1. Auf <https://github.com/new> ein neues **öffentliches** Repository anlegen, z. B. `friendsgiving`.
-2. **Add file → Upload files** wählen und alle Dateien dieses Ordners hochladen (`index.html`, `sw.js`, `manifest.webmanifest`, `icon.svg`, `README.md`). Danach **Commit**.
-3. **Settings → Pages → Branch: `main` / `(root)` → Save** einstellen.
-4. Nach etwa einer Minute ist die App unter `https://DEIN-NAME.github.io/friendsgiving/` erreichbar.
+> Ohne Verbindung zeigt die App „🔴 nicht verbunden“, und jedes Gerät spielt nur für sich.
+> Alternativ kannst du die Adresse fest im Code eintragen (`FIREBASE_CONFIG` oben in `index.html`). Dann funktioniert auch der einfache Link ohne `?db=…`.
 
-### 4. Gäste einladen
-Schick den Link in die Gruppe oder mach daraus einen QR-Code für den Tisch. Im Tab **Gäste** gibt es außerdem einen Teilen-Button.
-
----
+### GitHub Pages (bereits eingerichtet)
+Unter **Settings → Pages** ist **Deploy from a branch → `main` / `(root)`** eingestellt. Jede Änderung auf `main` ist nach etwa einer Minute online.
 
 ## Benachrichtigungen – was funktioniert
 - **App ist offen:** Bei jeder neuen Runde erscheint ein Banner mit Ton und Vibration. Wenn du selbst dran bist (z. B. beim Darstellen in der Scharade), ist der Hinweis zusätzlich hervorgehoben.
@@ -79,7 +66,7 @@ Schick den Link in die Gruppe oder mach daraus einen QR-Code für den Tisch. Im 
 - **iPhone:** Auf dem iPhone funktionieren System-Benachrichtigungen nur, wenn die Seite über *Teilen → Zum Home-Bildschirm* installiert wurde (ab iOS 16.4).
 - **App komplett geschlossen:** In diesem Fall kommen keine Benachrichtigungen an. Dafür bräuchte es einen eigenen Push-Server. Am Tisch reicht es aber, die App einfach offen zu lassen.
 
-## Testen ohne Firebase
+## Testen ohne Datenbank
 Ohne Konfiguration läuft die App im **Demo-Modus**. Öffne `index.html` dann in zwei Tabs desselben Browsers (mit `python3 -m http.server`). Die Tabs synchronisieren sich miteinander.
 
 ## Anpassen

@@ -104,10 +104,17 @@ body.mod #app{max-width:1240px;padding-bottom:30px}
 canvas.pad,canvas.drawview{display:block;width:100%;aspect-ratio:4/3;height:auto;background:#fff;border:2px solid var(--line);border-radius:14px;margin:10px 0}
 canvas.pad{touch-action:none;border-color:var(--pri)}
 canvas.drawview.big{max-height:52vh;width:auto;max-width:100%;margin:10px auto}
+.qrwrap{display:flex;justify-content:center;margin:10px 0}
+.qrbox{background:#fff;padding:14px;border-radius:18px;min-width:120px;min-height:120px;display:grid;place-items:center;color:var(--cink)}
+.qrbox svg{display:block;width:220px;height:220px}.qrwrap.big .qrbox svg{width:min(320px,70vw);height:min(320px,70vw)}
+.steps{padding-left:20px;line-height:1.5}.steps li{margin:6px 0}
+pre{background:rgba(255,255,255,.12);padding:8px 10px;border-radius:8px;overflow-x:auto;font-size:12px;margin:6px 0}
 .hero{text-align:center;margin-top:30px}
 .hero .logo{width:min(260px,70vw);height:auto;filter:drop-shadow(0 8px 18px rgba(10,0,30,.45))}
 .stage .hero .logo{width:min(300px,60%)}
-.brand{display:flex;align-items:center;gap:8px}.brand .logo{height:30px;width:auto;flex:none}
+.brand{display:flex;align-items:center;gap:8px;line-height:1.1;min-width:0}.brand .logo{height:30px;width:auto;flex:none}
+header.top{flex-wrap:wrap}
+@media(max-width:430px){.brand{font-size:17px}.brand .logo{height:24px}}
 </style>
 </head>
 <body>
@@ -115,6 +122,7 @@ canvas.drawview.big{max-height:52vh;width:auto;max-width:100%;margin:10px auto}
 <div id="toasts"></div>
 <div id="sheet" class="sheet hidden"><div class="sheet-inner" id="sheetBody"></div></div>
 
+<script src="qrcode.js"></script>
 <script type="module">
 /* ==========================================================
    ⚙️ KONFIGURATION – hier deine Firebase-Daten eintragen
@@ -132,7 +140,7 @@ const FIREBASE_CONFIG = {
 };
 */
 const HOST_PIN = "";                 // z.B. "1621" – leer = jeder darf Gastgeber sein
-const ROOM = "friendsgiving-2026";   // ändern = komplett frischer Abend
+const ROOM = "dinner-with-friends";   // ändern = komplett frischer Abend
 
 /* ================= Fragen & Begriffe ================= */
 const QUESTIONS = [
@@ -390,35 +398,73 @@ const store = {
   set: (k, v) => { try { if (!DEMO) localStorage.setItem(k, v); } catch {} },
   del: k => { try { localStorage.removeItem(k); } catch {} }
 };
-let DB;
+let DB, dbOnline = null, dbError = "";
+// Datenbank-URL der Firebase Realtime Database, z.B. https://xyz-default-rtdb.europe-west1.firebasedatabase.app
+const DB_HOST_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebasedatabase\.app|firebaseio\.com)$/i;
+function hostFrom(text) {
+  const m = String(text || "").match(/https?:\/\/([a-z0-9.-]+\.(?:firebasedatabase\.app|firebaseio\.com))/i) || String(text || "").trim().match(/^([a-z0-9.-]+\.(?:firebasedatabase\.app|firebaseio\.com))$/i);
+  return m && DB_HOST_RE.test(m[1]) ? m[1].toLowerCase() : null;
+}
+// Reihenfolge: Link (?db=…) → auf diesem Gerät gespeichert → im Code eingetragen
+let dbSource = null;
+function loadDbConfig() {
+  const q = hostFrom(new URLSearchParams(location.search).get("db"));
+  if (q) { store.set("fg-db", q); dbSource = "link"; }
+  const h = q || hostFrom(store.get("fg-db"));
+  if (h) { dbSource = dbSource || "device"; return { databaseURL: "https://" + h, projectId: h.split(".")[0].replace(/-default-rtdb$/, "") }; }
+  if (FIREBASE_CONFIG?.databaseURL) { dbSource = "code"; return FIREBASE_CONFIG; }
+  return null;
+}
+const DB_CONFIG = DEMO ? null : loadDbConfig();
+const dbHost = () => DB_CONFIG ? hostFrom(DB_CONFIG.databaseURL) : null;
+// Einladungslink: enthält die Datenbank, außer sie ist fest im Code eingetragen
+function inviteURL() {
+  const base = location.origin + location.pathname;
+  return DB_CONFIG && dbSource !== "code" ? `${base}?db=${encodeURIComponent(dbHost())}` : base;
+}
 async function initDB() {
-  if (!DEMO && FIREBASE_CONFIG && FIREBASE_CONFIG.databaseURL) {
-    const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
-    const f = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
-    const db = f.getDatabase(initializeApp(FIREBASE_CONFIG));
-    const r = p => f.ref(db, ROOM + (p ? "/" + p : ""));
-    DB = {
-      mode: "firebase",
-      on: (p, cb) => f.onValue(r(p), s => cb(s.val())),
-      set: (p, v) => f.set(r(p), v),
-      update: (p, v) => f.update(r(p), v),
-      push: async (p, v) => { const k = f.push(r(p)); await f.set(k, v); return k.key; },
-      remove: p => f.remove(r(p)),
-      tx: async (p, fn) => { const res = await f.runTransaction(r(p), fn); return { committed: res.committed, value: res.snapshot.val() }; }
-    };
-  } else DB = localDB(!DEMO);
+  if (DB_CONFIG) {
+    try {
+      const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+      const f = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+      const db = f.getDatabase(initializeApp(DB_CONFIG));
+      const r = p => f.ref(db, ROOM + (p ? "/" + p : ""));
+      const onErr = e => { dbError = /permission/i.test(e?.message || "") ? "Keine Berechtigung – bitte die Regeln der Datenbank prüfen (siehe Anleitung)." : (e?.message || "Unbekannter Fehler"); render(); };
+      f.onValue(f.ref(db, ".info/connected"), s => { dbOnline = !!s.val(); render(); });
+      DB = {
+        mode: "firebase",
+        on: (p, cb) => f.onValue(r(p), s => cb(s.val()), onErr),
+        set: (p, v) => f.set(r(p), v).catch(onErr),
+        update: (p, v) => f.update(r(p), v).catch(onErr),
+        push: async (p, v) => { const k = f.push(r(p)); await f.set(k, v).catch(onErr); return k.key; },
+        remove: p => f.remove(r(p)).catch(onErr),
+        tx: async (p, fn) => { try { const res = await f.runTransaction(r(p), fn); return { committed: res.committed, value: res.snapshot.val() }; } catch (e) { onErr(e); return { committed: false, value: null }; } }
+      };
+      return;
+    } catch (e) { dbError = "Die Datenbank konnte nicht geladen werden (keine Internetverbindung?)."; }
+  }
+  DB = localDB(!DEMO);
 }
 function localDB(persist = true) {
   const KEY = "fg-local-" + ROOM, listeners = [];
   let state = persist ? JSON.parse(store.get(KEY) || "{}") : {};
   const parts = p => p ? p.split("/").filter(Boolean) : [];
   const clone = v => v == null ? null : JSON.parse(JSON.stringify(v));
+  // wie Firebase: undefined ist verboten, leere Listen/Objekte werden nicht gespeichert
+  const norm = (v, path) => {
+    if (v === undefined) throw new Error("undefined bei " + path);
+    if (v === null || typeof v !== "object") return v;
+    if (Array.isArray(v)) { const a = v.map((x, i) => norm(x, path + "/" + i)); return a.length ? a : null; }
+    const o = {}; for (const k in v) { const x = norm(v[k], path + "/" + k); if (x !== null) o[k] = x; }
+    return Object.keys(o).length ? o : null;
+  };
   const get = p => parts(p).reduce((o, k) => o == null ? null : (o[k] ?? null), state);
   function setRaw(p, v) {
     const ks = parts(p); let o = state;
     for (let i = 0; i < ks.length - 1; i++) { if (typeof o[ks[i]] !== "object" || o[ks[i]] === null) o[ks[i]] = {}; o = o[ks[i]]; }
     const last = ks[ks.length - 1];
-    if (v == null) delete o[last]; else o[last] = clone(v);
+    const nv = norm(v, p);
+    if (nv == null) delete o[last]; else o[last] = clone(nv);
   }
   const emit = () => listeners.forEach(([p, cb]) => cb(clone(get(p))));
   const commit = () => { if (persist) store.set(KEY, JSON.stringify(state)); emit(); };
@@ -691,10 +737,54 @@ function render() {
   if (!me) { if (!app.querySelector("#lName")) { app.innerHTML = loginHTML(); } return; }
   if (isMod()) { app.innerHTML = modHTML(); paintDrawings(app); return; }
   app.innerHTML = headerHTML() + (view === "home" ? homeHTML() : view === "scores" ? scoresHTML() : playersHTML()) + navHTML();
+  paintQR(app);
 }
 function modeWarn() {
   if (DEMO) return `<div class="warn">🧪 <b>Prototyp:</b> Tom, Mia und Jonas sind simulierte Gäste. Sie antworten, legen Karten und stimmen automatisch ab – und starten auch selbst mal eine Runde. Nichts wird gespeichert.</div>`;
-  return DB.mode === "local" ? `<div class="warn">⚠️ <b>Demo-Modus:</b> Es ist noch keine Firebase-Datenbank eingetragen. Die App synchronisiert nur zwischen Tabs in diesem Browser. Für mehrere Handys siehe README.</div>` : "";
+  if (dbError) return `<div class="warn">⚠️ <b>Datenbank-Problem:</b> ${esc(dbError)} <button class="mini" data-act="dbSheet">🔌 Verbindung</button></div>`;
+  if (DB.mode === "local") return `<div class="warn">🔌 <b>Noch nicht verbunden.</b> Damit alle Handys gemeinsam spielen, verbindet der Gastgeber einmal die Datenbank. Bis dahin spielt jedes Gerät für sich.
+    <button class="btn" data-act="dbSheet">🔌 Datenbank verbinden</button></div>`;
+  if (dbOnline === false) return `<div class="warn">📡 <b>Offline</b> – die Verbindung wird automatisch wiederhergestellt.</div>`;
+  return "";
+}
+function dbBadge() {
+  if (DEMO) return '<span class="badge">Demo</span>';
+  if (DB.mode === "local") return '<span class="badge" data-act="dbSheet" style="cursor:pointer">🔴 nicht verbunden</span>';
+  return dbOnline === false ? '<span class="badge">🟠 offline</span>' : '<span class="badge">🟢 live</span>';
+}
+function dbHTML() {
+  const connected = DB.mode === "firebase";
+  let h = `<h2>🔌 Gemeinsame Datenbank</h2>`;
+  if (connected) h += `<div class="card small">🟢 Verbunden mit <b>${esc(dbHost() || "Firebase")}</b>${dbSource === "code" ? " (fest eingetragen)" : ""}.<br>Wer über deinen Einladungslink oder QR-Code kommt, ist automatisch mit dabei.</div>`;
+  h += `<p class="small">So geht's (einmalig, ca. 5 Minuten, kostenlos):</p>
+    <ol class="small steps">
+      <li>Öffne <b>console.firebase.google.com</b>, melde dich mit einem Google-Konto an und lege ein Projekt an (z. B. „dinner-with-friends“, Google Analytics aus).</li>
+      <li>Links <b>Build → Realtime Database → Datenbank erstellen</b>, Standort <b>Belgien (europe-west1)</b>, „<b>Im Testmodus starten</b>“.</li>
+      <li>Im Tab <b>Regeln</b> einfügen und veröffentlichen:<pre>{ "rules": { ".read": true, ".write": true } }</pre></li>
+      <li>Im Tab <b>Daten</b> steht oben die Adresse, z. B. <i>https://…-default-rtdb.europe-west1.firebasedatabase.app</i>. Kopieren und hier einfügen:</li>
+    </ol>
+    <input id="dbUrl" data-keep placeholder="https://…firebasedatabase.app" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(connected && dbSource !== "code" ? "https://" + dbHost() : "")}">
+    <button class="btn" data-act="dbConnect">${connected ? "Andere Datenbank verwenden" : "Verbinden"}</button>`;
+  if (connected && dbSource !== "code") h += `<button class="btn ghost danger" data-act="dbDisconnect">Verbindung auf diesem Gerät trennen</button>`;
+  h += `<p class="small muted">Die Datenbank-Adresse steckt danach im Einladungslink und im QR-Code – Gäste müssen nichts einstellen. Nach dem Abend die Regeln in Firebase wieder auf <code>false</code> stellen.</p>`;
+  return h;
+}
+function inviteHTML(big) {
+  const url = inviteURL();
+  return `<div class="qrwrap ${big ? "big" : ""}"><div class="qrbox" data-url="${esc(url)}"></div></div>
+    <div class="card small" style="word-break:break-all">${esc(url)}</div>
+    <div class="row"><button class="btn ghost" data-act="share">🔗 Link teilen</button><button class="btn ghost" data-act="copyLink">📋 Kopieren</button></div>
+    ${DB.mode === "local" && !DEMO ? '<p class="small">⚠️ Noch keine Datenbank verbunden – Gäste würden über diesen Link allein spielen.</p>' : ""}`;
+}
+// QR-Code direkt im Browser erzeugen (qrcode.js liegt mit in der App, MIT-Lizenz)
+function paintQR(root) {
+  root.querySelectorAll(".qrbox:not([data-done])").forEach(el => {
+    el.dataset.done = 1;
+    try {
+      const q = window.qrcode(0, "M"); q.addData(el.dataset.url); q.make();
+      el.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }).replace(/fill="(black|#000000)"/g, 'fill="#2e1065"');
+    } catch { el.innerHTML = '<p class="small">QR-Code konnte nicht erzeugt werden – teile einfach den Link.</p>'; }
+  });
 }
 function loginHTML() {
   return `<div class="hero">${LOGO}</div><h1 class="center">Dinner with Friends</h1>
@@ -712,7 +802,7 @@ function loginHTML() {
 function headerHTML() {
   const host = isHost();
   return `<header class="top"><div class="brand">${LOGO}<span>Dinner with Friends</span></div>
-   <div class="row tight"><span class="badge ${host ? "host" : ""}">${host ? "👑" : "🍽️"} ${esc(me.name)}</span>${DB.mode === "local" ? '<span class="badge">Demo</span>' : ""}</div></header>
+   <div class="row tight"><span class="badge ${host ? "host" : ""}">${host ? "👑" : "🍽️"} ${esc(me.name)}</span>${dbBadge()}</div></header>
    ${"Notification" in window && Notification.permission === "default" ? `<div class="warn" data-act="notif" style="cursor:pointer">🔔 Tippe hier, um Benachrichtigungen zu erlauben.</div>` : ""}`;
 }
 function navHTML() {
@@ -749,13 +839,13 @@ function scoresHTML() {
 }
 function playersHTML() {
   const list = Object.entries(players).sort((a, b) => (a[1].role === "host" ? -1 : 1) - (b[1].role === "host" ? -1 : 1) || a[1].name.localeCompare(b[1].name));
-  return `<h2>👥 ${list.length} Personen am Tisch</h2>
+  return `<h2>👥 ${list.length} ${list.length === 1 ? "Person" : "Personen"} am Tisch</h2>
    ${list.map(([id, p]) => `<div class="rank"><div class="pos">${p.role === "host" ? "👑" : "🍽️"}</div><div style="flex:1"><b>${esc(p.name)}</b><div class="muted small">${p.role === "host" ? "Gastgeber" : "Gast"}</div></div>
      ${isHost() && id !== me.id ? `<button class="mini" data-act="kick" data-arg="${id}">Entfernen</button>` : ""}</div>`).join("")}
    <button class="btn ghost" data-act="settings">⚙️ Einstellungen für den Abend</button>
-   <h3>Gäste einladen</h3><p class="muted small">Teile diesen Link oder zeig ihn als QR-Code:</p>
-   <div class="card small" style="word-break:break-all">${esc(location.href.split("#")[0])}</div>
-   <button class="btn ghost" data-act="share">🔗 Link teilen</button>
+   ${isHost() && !DEMO ? `<button class="btn ghost" data-act="dbSheet">🔌 Datenbank ${DB.mode === "firebase" ? "(verbunden)" : "verbinden"}</button>` : ""}
+   <h3>📱 Gäste einladen</h3><p class="muted small">QR-Code zeigen oder Link teilen – wer darüber kommt, spielt automatisch mit.</p>
+   ${inviteHTML(false)}
    <button class="btn ghost danger" data-act="logout">Abmelden</button>`;
 }
 
@@ -770,9 +860,9 @@ function renderSheet() {
   const ae = document.activeElement, focusId = ae && body.contains(ae) ? ae.id : null;
   let sel; try { sel = [ae.selectionStart, ae.selectionEnd]; } catch {}
   const keepNodes = {}; body.querySelectorAll("[data-persist]").forEach(el => keepNodes[el.id] = el);
-  body.innerHTML = `<button class="close-x" data-act="close">✕</button>` + (sheet.kind === "create" ? createHTML() : sheet.kind === "settings" ? settingsHTML() : actHTML());
+  body.innerHTML = `<button class="close-x" data-act="close">✕</button>` + (sheet.kind === "create" ? createHTML() : sheet.kind === "settings" ? settingsHTML() : sheet.kind === "db" ? dbHTML() : sheet.kind === "invite" ? `<h2>📱 Scannen und mitspielen!</h2>${inviteHTML(true)}` : actHTML());
   body.querySelectorAll("[data-persist]").forEach(el => { if (keepNodes[el.id]) el.replaceWith(keepNodes[el.id]); });
-  initPads(); paintDrawings(body);
+  initPads(); paintDrawings(body); paintQR(body);
   for (const id in kept) { const el = document.getElementById(id); if (el) { if (el.type === "radio") el.checked = kept[id]; else el.value = kept[id]; } }
   if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); try { el.setSelectionRange(...sel); } catch {} } }
 }
@@ -1133,8 +1223,18 @@ const ACTIONS = {
   resetScores: async () => { if (!ask("Alle Punkte auf 0 setzen?")) return; const u = {}; Object.keys(players).forEach(p => u[p + "/score"] = 0); await DB.update("players", u); },
   resetAll: async () => { if (!ask("Alle Runden löschen und Punkte zurücksetzen?")) return; await DB.remove("activities"); ACTIONS.resetScoresNoConfirm(); },
   resetScoresNoConfirm: async () => { const u = {}; Object.keys(players).forEach(p => u[p + "/score"] = 0); await DB.update("players", u); },
+  dbSheet: () => openSheet({ kind: "db" }),
+  invite: () => openSheet({ kind: "invite" }),
+  copyLink: async () => { try { await navigator.clipboard.writeText(inviteURL()); toast("Link kopiert!"); } catch { toast("Kopieren nicht möglich – Link bitte markieren."); } },
+  dbConnect: () => {
+    const h = hostFrom($("#dbUrl").value);
+    if (!h) return toast("Das sieht nicht wie eine Firebase-Datenbank-Adresse aus.", "Sie endet auf …firebasedatabase.app oder …firebaseio.com");
+    store.set("fg-db", h); store.del(ME_KEY);
+    location.href = location.origin + location.pathname + "?db=" + encodeURIComponent(h);
+  },
+  dbDisconnect: () => { if (!ask("Verbindung auf diesem Gerät trennen?")) return; store.del("fg-db"); store.del(ME_KEY); location.href = location.origin + location.pathname; },
   share: async () => {
-    const url = location.href.split("#")[0];
+    const url = inviteURL();
     try { if (navigator.share) await navigator.share({ title: "Dinner with Friends 🍷🎲", text: "Mach mit bei unseren Spielen für Dinner with Friends!", url }); else { await navigator.clipboard.writeText(url); toast("Link kopiert!"); } } catch {}
   },
   logout: async () => { if (!ask("Abmelden und von der Gästeliste entfernen?")) return; await DB.remove("players/" + me.id); }
@@ -1432,9 +1532,9 @@ function modHTML() {
   const list = Object.entries(activities).sort((x, y) => y[1].createdAt - x[1].createdAt).slice(0, 8);
   const ranking = Object.entries(players).sort((a, b) => (b[1].score || 0) - (a[1].score || 0));
   return `<header class="top"><div class="brand">${LOGO}<span>Dinner with Friends · Moderation</span></div>
-    <div class="row tight"><span class="badge">👥 ${np}</span>${DB.mode === "local" ? '<span class="badge">Demo</span>' : ""}
+    <div class="row tight"><span class="badge">👥 ${np}</span>${dbBadge()}
     <button class="mini" data-act="voice">${modVoice ? "🔊 Vorlesen an" : "🔇 Vorlesen aus"}</button></div></header>
-    ${DEMO ? modeWarn() : ""}
+    ${modeWarn()}
     ${speechHint()}
     ${!modReady ? `<button class="btn" style="font-size:20px;padding:20px" data-act="modStart">▶️ Moderation starten (Ton & Vorlesen aktivieren)</button>` : ""}
     <div class="modgrid">
@@ -1447,7 +1547,9 @@ function modHTML() {
         ${ranking.map(([, p], i) => `<div class="rank"><div class="pos">${["🥇", "🥈", "🥉"][i] || i + 1 + "."}</div><div style="flex:1"><b>${esc(p.name)}</b></div><div class="pts">${p.score || 0}</div></div>`).join("") || '<p class="muted">Noch keine Gäste.</p>'}
         <h2>Verlauf</h2>
         ${list.map(([id, a]) => `<div class="item" data-act="stage" data-arg="${id}"><div class="ic">${GAMES[a.type]?.icon || ""}</div><div class="grow"><b>${GAMES[a.type]?.name || ""}</b><div class="muted small">${ago(a.createdAt)}</div></div>${a.status === "open" ? '<span class="pill live">läuft</span>' : ""}</div>`).join("") || '<p class="muted">Noch keine Runden.</p>'}
+        <button class="btn ghost" data-act="invite">📱 QR-Code für Gäste zeigen</button>
         <button class="btn ghost" data-act="settings">⚙️ Einstellungen für den Abend</button>
+        ${DEMO ? "" : `<button class="btn ghost" data-act="dbSheet">🔌 Datenbank</button>`}
         <button class="btn ghost" data-act="modLogout">Moderator-Gerät abmelden</button>
       </aside>
     </div>`;
