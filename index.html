@@ -401,7 +401,7 @@ const store = {
   set: (k, v) => { try { if (!DEMO) localStorage.setItem(k, v); } catch {} },
   del: k => { try { localStorage.removeItem(k); } catch {} }
 };
-let DB, dbOnline = null, dbError = "";
+let DB, dbOnline = null, dbError = "", dbOfflineSince = Date.now();
 // Datenbank-URL der Firebase Realtime Database, z.B. https://xyz-default-rtdb.europe-west1.firebasedatabase.app
 const DB_HOST_RE = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebasedatabase\.app|firebaseio\.com)$/i;
 function hostFrom(text) {
@@ -433,7 +433,11 @@ async function initDB() {
       const db = f.getDatabase(initializeApp(DB_CONFIG));
       const r = p => f.ref(db, ROOM + (p ? "/" + p : ""));
       const onErr = e => { dbError = /permission/i.test(e?.message || "") ? "Keine Berechtigung – bitte die Regeln der Datenbank prüfen (siehe Anleitung)." : (e?.message || "Unbekannter Fehler"); render(); };
-      f.onValue(f.ref(db, ".info/connected"), s => { dbOnline = !!s.val(); render(); });
+      f.onValue(f.ref(db, ".info/connected"), s => {
+        const on = !!s.val();
+        if (!on && dbOnline !== false) { dbOfflineSince = Date.now(); setTimeout(render, 6100); setTimeout(render, 20100); }
+        dbOnline = on; render();
+      });
       DB = {
         mode: "firebase",
         on: (p, cb) => f.onValue(r(p), s => cb(s.val()), onErr),
@@ -747,12 +751,17 @@ function modeWarn() {
   if (dbError) return `<div class="warn">⚠️ <b>Datenbank-Problem:</b> ${esc(dbError)} <button class="mini" data-act="dbSheet">🔌 Verbindung</button></div>`;
   if (DB.mode === "local") return `<div class="warn">🔌 <b>Noch nicht verbunden.</b> Damit alle Handys gemeinsam spielen, verbindet der Gastgeber einmal die Datenbank. Bis dahin spielt jedes Gerät für sich.
     <button class="btn" data-act="dbSheet">🔌 Datenbank verbinden</button></div>`;
-  if (dbOnline === false) return `<div class="warn">📡 <b>Offline</b> – die Verbindung wird automatisch wiederhergestellt.</div>`;
+  if (dbOnline === false) {
+    const t = Date.now() - dbOfflineSince;
+    if (t < 6000) return "";                       // kurz nach dem Start: wird gerade verbunden
+    return `<div class="warn">📡 <b>Keine Verbindung zur Datenbank</b> – die App versucht es automatisch weiter.${t > 20000 ? `<br>Hilft es nicht: Internet prüfen, Werbe-/Inhaltsblocker für diese Seite ausschalten oder ein anderes Netz probieren (z. B. mobile Daten statt WLAN).` : ""}</div>`;
+  }
   return "";
 }
 function dbBadge() {
   if (DEMO) return '<span class="badge">Demo</span>';
   if (DB.mode === "local") return '<span class="badge" data-act="dbSheet" style="cursor:pointer">🔴 nicht verbunden</span>';
+  if (dbOnline === null || (dbOnline === false && Date.now() - dbOfflineSince < 6000)) return '<span class="badge">⏳ verbinde…</span>';
   return dbOnline === false ? '<span class="badge">🟠 offline</span>' : '<span class="badge">🟢 live</span>';
 }
 function dbHTML() {
