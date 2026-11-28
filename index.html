@@ -129,7 +129,10 @@ header.top{flex-wrap:wrap}
    (Anleitung in README.md). Ohne Konfiguration läuft die App
    im Demo-Modus: dann synchronisieren nur Tabs im selben Browser.
    ========================================================== */
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  databaseURL: "https://dinner-with-friends-2b526-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "dinner-with-friends-2b526"
+};
 /* Beispiel:
 const FIREBASE_CONFIG = {
   apiKey: "AIza...",
